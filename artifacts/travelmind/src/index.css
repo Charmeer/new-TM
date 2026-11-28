@@ -215,27 +215,135 @@
   }
 }
 
-/* Warm pastel yellow paper background with subtle teal halftone dot matrix */
+/* Warm pastel yellow paper background with subtle teal halftone dot matrix & tactile paper grain */
 .paper-texture {
   background-color: rgb(255, 235, 175);
   background-image:
+    url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuODUiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4wNDUiLz48L3N2Zz4="),
     radial-gradient(rgba(76, 157, 176, 0.14) 1px, transparent 1px),
     radial-gradient(rgba(76, 157, 176, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px, 48px 48px;
-  background-position: 0 0, 12px 12px;
+  background-size: 180px 180px, 24px 24px, 48px 48px;
+  background-position: 0 0, 0 0, 12px 12px;
 }
 
 /* Card surface derived from warm pastel yellow & teal blue */
 .paper-card {
   background-color: rgb(255, 248, 224);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuODUiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4wNTUiLz48L3N2Zz4=");
+  background-repeat: repeat;
+  background-size: 180px 180px;
   border: 1.5px solid rgb(31, 79, 91);
   box-shadow: 4px 4px 0px rgb(76, 157, 176);
 }
 
 .paper-card-soft {
   background-color: rgb(255, 248, 224);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuODUiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4wNDUiLz48L3N2Zz4=");
+  background-repeat: repeat;
+  background-size: 180px 180px;
   border: 1px solid rgba(76, 157, 176, 0.55);
   box-shadow: 0 12px 32px rgba(22, 62, 72, 0.06), 0 2px 6px rgba(22, 62, 72, 0.04);
+}
+
+/* Scrapbook craft primitives: washi tape, ruled notebook lines, stitched seams, polaroids & stamps */
+.scrapbook-tape {
+  position: absolute;
+  z-index: 4;
+  width: 5.5rem;
+  height: 1.35rem;
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 96% 24%, 100% 50%, 96% 76%, 100% 100%, 0 100%, 4% 76%, 0 50%, 4% 24%);
+  box-shadow: 0 2px 4px rgba(22, 62, 72, 0.14);
+  opacity: 0.92;
+}
+
+.scrapbook-tape--teal {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(76, 157, 176, 0.78) 0 7px,
+    rgba(255, 248, 224, 0.58) 7px 14px
+  );
+  border-top: 1px solid rgba(31, 79, 91, 0.22);
+  border-bottom: 1px solid rgba(31, 79, 91, 0.22);
+}
+
+.scrapbook-tape--amber {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 196, 81, 0.85) 0 7px,
+    rgba(255, 248, 224, 0.6) 7px 14px
+  );
+  border-top: 1px solid rgba(31, 79, 91, 0.18);
+  border-bottom: 1px solid rgba(31, 79, 91, 0.18);
+}
+
+.scrapbook-tape--kraft {
+  background: linear-gradient(
+    180deg,
+    rgba(235, 206, 146, 0.88),
+    rgba(222, 188, 124, 0.84)
+  );
+  border-top: 1px solid rgba(31, 79, 91, 0.2);
+  border-bottom: 1px solid rgba(31, 79, 91, 0.2);
+}
+
+.scrapbook-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(76, 157, 176, 0.17) 27px,
+    rgba(76, 157, 176, 0.17) 28px
+  );
+  background-position: 0 6px;
+}
+
+.scrapbook-stitch {
+  border-top: 2px dashed rgba(31, 79, 91, 0.28);
+  box-shadow: 0 1px 0 rgba(255, 248, 224, 0.75);
+}
+
+.scrapbook-polaroid {
+  background-color: rgb(255, 248, 224);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuODUiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4wNTUiLz48L3N2Zz4=");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  border: 1.5px solid rgb(31, 79, 91);
+  box-shadow: 5px 6px 0px rgb(76, 157, 176), 0 14px 28px rgba(22, 62, 72, 0.12);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scrapbook-polaroid:hover {
+  box-shadow: 7px 8px 0px rgb(76, 157, 176), 0 18px 34px rgba(22, 62, 72, 0.16);
+}
+
+.scrapbook-ticket-notch {
+  position: relative;
+}
+.scrapbook-ticket-notch::before,
+.scrapbook-ticket-notch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: rgb(255, 235, 175);
+  border: 1.5px solid rgb(22, 62, 72);
+  transform: translateY(-50%);
+  z-index: 2;
+}
+.scrapbook-ticket-notch::before {
+  left: -0.75rem;
+}
+.scrapbook-ticket-notch::after {
+  right: -0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrapbook-polaroid {
+    transition: none;
+  }
 }
 
 .font-note {

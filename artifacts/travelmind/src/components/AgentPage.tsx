@@ -3,6 +3,7 @@ import { useTrip } from "@/context/TripContext";
 import { useLocation } from "wouter";
 import { FlowButton } from "./ui/flow-button";
 import { ScrapbookSticker } from "./ScrapbookStickers";
+import { RubberPostmark } from "./ScrapbookElements";
 import { RefreshCw, LucideIcon } from "lucide-react";
 
 interface AgentPageProps {
@@ -85,7 +86,11 @@ export function AgentPage({ title, description, icon: Icon, fetchData, formatDat
 
       <div className="min-h-[380px]">
         {loading && (
-          <div className="paper-card rounded-3xl flex flex-col items-center justify-center py-20 px-6 space-y-6 text-center">
+          <div className="paper-card relative rounded-3xl flex flex-col items-center justify-center py-20 px-6 space-y-6 text-center">
+            <span
+              aria-hidden="true"
+              className="scrapbook-tape scrapbook-tape--amber left-1/2 -translate-x-1/2 -top-2.5 rotate-1"
+            />
             <div className="flex items-center justify-center gap-4">
               <div className="w-16 animate-sticker-shuffle">
                 <ScrapbookSticker variant="newsbird" />
@@ -112,7 +117,11 @@ export function AgentPage({ title, description, icon: Icon, fetchData, formatDat
         )}
 
         {!loading && error && (
-          <div className="paper-card rounded-3xl flex flex-col items-center justify-center py-16 px-6 text-center space-y-4">
+          <div className="paper-card relative rounded-3xl flex flex-col items-center justify-center py-16 px-6 text-center space-y-4">
+            <span
+              aria-hidden="true"
+              className="scrapbook-tape scrapbook-tape--teal left-1/2 -translate-x-1/2 -top-2.5 -rotate-2"
+            />
             <div className="w-12 h-12 rounded-full bg-[#4C9DB0]/25 border border-[#1F4F5B] flex items-center justify-center">
               <RefreshCw className="w-6 h-6 text-[#1F4F5B]" />
             </div>
@@ -143,12 +152,25 @@ export function AgentPage({ title, description, icon: Icon, fetchData, formatDat
         )}
 
         {!loading && !error && !data && (
-          <div className="paper-card rounded-3xl flex flex-col items-center justify-center py-16 sm:py-20 px-6 text-center space-y-6">
+          <div className="paper-card relative rounded-3xl flex flex-col items-center justify-center py-16 sm:py-20 px-6 text-center space-y-6">
+            <span
+              aria-hidden="true"
+              className="scrapbook-tape scrapbook-tape--teal left-10 -top-2.5 -rotate-3"
+            />
+            <span
+              aria-hidden="true"
+              className="scrapbook-tape scrapbook-tape--amber right-10 -top-2.5 rotate-3 hidden sm:block"
+            />
+            <RubberPostmark
+              topText="FIELD DESK • BRIEFING •"
+              bottomText="TRAVELMIND • READY •"
+              className="hidden sm:block absolute bottom-4 right-5 w-32 opacity-30 -rotate-12"
+            />
             <div className="flex items-center gap-3">
               <div className="w-16 -rotate-6">
                 <ScrapbookSticker variant="swallow" />
               </div>
-              <div className="w-16 h-16 rounded-2xl bg-[#FFEBAF] border-[1.5px] border-[#1F4F5B] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#FFEBAF] border-[1.5px] border-[#1F4F5B] flex items-center justify-center shadow-[2px_2px_0_#4C9DB0] rotate-2">
                 <Icon className="w-8 h-8 text-[#1F4F5B]" />
               </div>
             </div>

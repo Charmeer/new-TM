@@ -91,8 +91,8 @@ export function Sidebar() {
       )}
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 border-r-[1.5px] border-[#163E48] bg-[#1F4F5B] text-[#FFEBAF] flex-col h-[100dvh] flex-shrink-0">
-        <div className="p-5 border-b border-[#4C9DB0]/35">
+      <aside className="hidden md:flex w-64 border-r-[2px] border-[#163E48] bg-[#1F4F5B] text-[#FFEBAF] flex-col h-[100dvh] flex-shrink-0 shadow-[inset_-3px_0_0_rgba(76,157,176,0.35)]">
+        <div className="p-5 border-b border-dashed border-[#4C9DB0]/45">
           <div className="flex items-center gap-2.5 font-display font-extrabold text-lg tracking-tight text-[#FFEBAF]">
             <span className="w-8 h-8 rounded-full bg-[#FFEBAF] text-[#163E48] flex items-center justify-center shrink-0">
               <PlaneTakeoff className="w-4 h-4" />
@@ -100,13 +100,13 @@ export function Sidebar() {
             <span>TravelMind</span>
           </div>
           {tripForm && (
-            <div className="mt-3 pt-3 border-t border-[#4C9DB0]/30 space-y-1">
-              <div className="font-semibold text-sm text-[#FFEBAF] truncate">
+            <div className="mt-3.5 px-3 py-2.5 rounded-xl bg-[#FFEBAF] text-[#163E48] border border-[#163E48] shadow-[2px_2px_0_#4C9DB0] -rotate-[0.6deg] space-y-0.5">
+              <div className="font-display font-bold text-sm truncate">
                 {tripForm.city}, {tripForm.country}
               </div>
               {tripId && (
-                <div className="font-note text-[11px] text-[#FFEBAF]/80">
-                  brief #{tripId.split("-")[0]}
+                <div className="font-note text-xs font-bold text-[#2A5C69]">
+                  log #{tripId.split("-")[0]}
                 </div>
               )}
             </div>

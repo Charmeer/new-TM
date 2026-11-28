@@ -15,6 +15,7 @@ const CONTACT_EMAIL = "hello@example.com";
 
 import { ScrapbookHeroTransition } from "@/components/ScrapbookHeroTransition";
 import { ScrollIntroFlythrough } from "@/components/ScrollIntroFlythrough";
+import { HandDrawnUnderline, RubberPostmark } from "@/components/ScrapbookElements";
 
 export default function Landing() {
   const [, setLocation] = useLocation();
@@ -64,9 +65,19 @@ export default function Landing() {
       <ScrapbookHeroTransition id="home">
         {/* Center Hero Copy */}
         <div className="relative max-w-3xl mx-auto text-center flex flex-col items-center">
-          <div className="kinetic-badge inline-flex items-center mb-7">
-            <span className="font-note text-sm sm:text-base font-bold tracking-wide text-[#4C9DB0]">
-              Your AI travel mind is here
+          <RubberPostmark
+            topText="TRAVELMIND • EDITION 01 •"
+            bottomText="WORLDWIDE • FIELD NOTES •"
+            className="hidden md:block absolute -top-10 -right-12 w-44 opacity-35 rotate-[11deg]"
+          />
+
+          <div className="kinetic-badge relative inline-flex items-center mb-7 -rotate-1 bg-[#FFF8E0] border-[1.5px] border-[#1F4F5B] shadow-[3px_3px_0_#4C9DB0] px-4 py-1.5 rounded-sm">
+            <span
+              aria-hidden="true"
+              className="scrapbook-tape scrapbook-tape--amber -top-2.5 left-1/2 -translate-x-1/2 w-14 h-3.5 rotate-2"
+            />
+            <span className="font-note text-sm sm:text-base font-bold tracking-wide text-[#1F4F5B]">
+              Field Journal · Your AI travel mind is here
             </span>
           </div>
 
@@ -85,9 +96,12 @@ export default function Landing() {
             Tell TravelMind where your head is at. It turns scattered ideas into a trip that fits you.
           </p>
 
-          <p className="kinetic-tagline mt-3 font-note text-xs sm:text-sm text-[#1F4F5B] font-bold">
-            &ldquo;Your trip, thought through.&rdquo;
-          </p>
+          <div className="kinetic-tagline mt-3 flex flex-col items-center">
+            <p className="font-note text-xs sm:text-sm text-[#1F4F5B] font-bold">
+              &ldquo;Your trip, thought through.&rdquo;
+            </p>
+            <HandDrawnUnderline className="w-40 h-3 mt-0.5 opacity-80" />
+          </div>
 
           <div className="kinetic-ctas mt-9 flex flex-wrap items-center justify-center gap-4">
             <FlowButton

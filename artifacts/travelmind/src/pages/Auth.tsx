@@ -10,7 +10,7 @@ import { AlertCircle, Eye, EyeOff, Lock, Mail, PlaneTakeoff, User, type LucideIc
 type AuthMode = "login" | "signup";
 
 const inputCls =
-  "h-10 pl-10 bg-[#FFF8E0] border-[1.5px] border-[#4C9DB0] focus-visible:border-[#1F4F5B] focus-visible:ring-[#4C9DB0]/35 rounded-xl placeholder:text-[#2A5C69]/60";
+  "h-10 pl-10 bg-[rgba(255,248,225,0.7)] border-[1.5px] border-[#4C9DB0] focus-visible:border-[#1F4F5B] focus-visible:ring-[#4C9DB0]/35 rounded-xl placeholder:text-[#1B4954]/70";
 
 /** Label + icon + input (+ show/hide toggle for passwords). */
 function Field({
@@ -193,13 +193,13 @@ export default function Auth() {
             <span>TRAVELMIND</span>
           </Link>
 
-          <div className="auth-ticket flex flex-col">
-            {/* Tabs live on the ticket's header strip */}
-            <div className="rounded-t-[1.35rem] bg-[#1F4F5B] p-2.5">
+          <div className="paper-card auth-ticket flex flex-col">
+            {/* Tabs live on the top strip inside the parchment */}
+            <div className="rounded-xl bg-[#1F4F5B] p-2 mb-3">
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#163E48]/60"
+                className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#163E48]/60"
               >
                 {(["login", "signup"] as const).map((m) => (
                   <button
@@ -220,14 +220,12 @@ export default function Auth() {
               </div>
             </div>
 
-            <div className="auth-perf" aria-hidden="true"><i /></div>
-
-            <div className="px-5 sm:px-6 pt-1 pb-4 flex flex-col gap-3.5">
+            <div className="px-3 sm:px-4 pt-1 pb-3 flex flex-col gap-3.5">
               <div>
                 <h2 className="font-display uppercase text-2xl tracking-wide text-[#163E48]">
                   {mode === "login" ? "Welcome back" : "Create your account"}
                 </h2>
-                <p className="font-note text-sm text-[#2A5C69] mt-1">
+                <p className="font-note text-sm text-[#1B4954] mt-1">
                   {mode === "login"
                     ? "Sign in with your email and password."
                     : "Set up an email and password to get started."}
@@ -326,7 +324,7 @@ export default function Auth() {
                 />
               </form>
 
-              <p className="text-center font-note text-sm text-[#2A5C69]">
+              <p className="text-center font-note text-sm text-[#1B4954]">
                 {mode === "login" ? "New to TravelMind? " : "Already have an account? "}
                 <button
                   type="button"
@@ -338,10 +336,8 @@ export default function Auth() {
               </p>
             </div>
 
-            {/* Tear-off stub */}
-            <div className="auth-perf" aria-hidden="true"><i /></div>
-            <div className="flex items-center justify-between gap-4 px-5 sm:px-6 pb-4">
-              <p className="font-note text-xs sm:text-sm leading-snug text-[#2A5C69] max-w-[13rem]">
+            <div className="flex items-center justify-between gap-4 px-3 sm:px-4 pt-3 pb-2 border-t border-[#1F4F5B]/20">
+              <p className="font-note text-xs sm:text-sm leading-snug text-[#1B4954] max-w-[13rem]">
                 Trips you plan are saved to your account.
               </p>
               <span className="auth-barcode" aria-hidden="true" />

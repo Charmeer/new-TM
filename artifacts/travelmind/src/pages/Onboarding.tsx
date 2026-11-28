@@ -788,7 +788,7 @@ export default function Onboarding() {
 
         {/* Scrapbook Form Card */}
         <div className="plan-wrap">
-          <section className="plan-card" aria-labelledby="plan-step-title">
+          <section className="paper-card plan-card" aria-labelledby="plan-step-title">
             {loading ? (
               <div className="py-16 px-8 flex flex-col items-center justify-center text-center space-y-6">
                 <div className="w-28 h-28 animate-spin [animation-duration:6s]">
@@ -1000,7 +1000,7 @@ export default function Onboarding() {
                           value={form.travel_style}
                           onValueChange={(v) => set("travel_style", v)}
                         >
-                          <SelectTrigger className="!h-[54px] !rounded-[16px] !border-[1.5px] !border-[#4C9DB0] !bg-[#FFFDF5] !px-[18px] !text-[24px] !text-[#163E48] font-['Caveat',cursive] focus:!border-[#1F4F5B] focus:!ring-[5px] focus:!ring-[#4C9DB0]/30">
+                          <SelectTrigger className="!h-[54px] !rounded-[16px] !border-[1.5px] !border-[#4C9DB0] !bg-[rgba(255,248,225,0.7)] !px-[18px] !text-[24px] !text-[#163E48] font-['Caveat',cursive] focus:!border-[#1F4F5B] focus:!ring-[5px] focus:!ring-[#4C9DB0]/30">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className="bg-[#FFFDF5] border-[1.5px] border-[#1F4F5B] rounded-2xl font-['Caveat',cursive] text-[22px] text-[#163E48]">
@@ -1068,7 +1068,7 @@ export default function Onboarding() {
                           value={form.currency}
                           onValueChange={(v) => set("currency", v)}
                         >
-                          <SelectTrigger className="!h-[54px] !rounded-[16px] !border-[1.5px] !border-[#4C9DB0] !bg-[#FFFDF5] !px-[18px] !text-[24px] !text-[#163E48] font-['Caveat',cursive] focus:!border-[#1F4F5B] focus:!ring-[5px] focus:!ring-[#4C9DB0]/30">
+                          <SelectTrigger className="!h-[54px] !rounded-[16px] !border-[1.5px] !border-[#4C9DB0] !bg-[rgba(255,248,225,0.7)] !px-[18px] !text-[24px] !text-[#163E48] font-['Caveat',cursive] focus:!border-[#1F4F5B] focus:!ring-[5px] focus:!ring-[#4C9DB0]/30">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className="bg-[#FFFDF5] border-[1.5px] border-[#1F4F5B] rounded-2xl font-['Caveat',cursive] text-[22px] text-[#163E48]">
