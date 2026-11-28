@@ -40,12 +40,10 @@ function computeIntroDoneFromDom(): boolean {
   if (typeof window === "undefined") return true;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
   if (document.documentElement.dataset.intro === "done") return true;
+  if (document.documentElement.dataset.intro === "playing") return false;
   const trackEl = document.querySelector<HTMLElement>(".scroll-intro-track");
   if (!trackEl) return true;
-  const rect = trackEl.getBoundingClientRect();
-  const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-  const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
-  return progress >= 0.95;
+  return false;
 }
 
 export interface KineticNavbarProps {

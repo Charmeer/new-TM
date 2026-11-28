@@ -7,6 +7,7 @@ export interface CardCarouselProps<T> {
   renderItem: (item: T, state: { isActive: boolean; index: number }) => ReactNode;
   getItemKey?: (item: T, index: number) => React.Key;
   ariaLabel?: string;
+  itemLabel?: string;
   hovered?: boolean;
   className?: string;
 }
@@ -16,13 +17,13 @@ function CardCarouselInner<T>({
   renderItem,
   getItemKey,
   ariaLabel = "TravelMind agents",
+  itemLabel = "agent",
   hovered,
   className = "",
 }: CardCarouselProps<T>) {
   const reducedMotion = useReducedMotion();
   const trackControls = useAnimationControls();
   const regionRef = useRef<HTMLDivElement | null>(null);
-  const activeCardRef = useRef<HTMLDivElement | null>(null);
   const draggedRef = useRef(false);
   const hasPositionedRef = useRef(false);
 
@@ -69,23 +70,34 @@ function CardCarouselInner<T>({
     return () => ro.disconnect();
   }, []);
 
-  // Measure the active card height so the stage always reserves room for the fanned arc
-  useEffect(() => {
-    const cardEl = activeCardRef.current;
-    if (!cardEl || typeof ResizeObserver === "undefined") return undefined;
+  // Lock stage height to the tallest card across all slides so switching slides never shifts layout
+  useLayoutEffect(() => {
+    const regionEl = regionRef.current;
+    if (!regionEl) return undefined;
 
-    const updateHeight = (h: number) => {
-      if (h > 100) setCardHeight(Math.ceil(h));
+    const cardEls = Array.from(regionEl.querySelectorAll<HTMLElement>("[data-carousel-card]"));
+    if (cardEls.length === 0) return undefined;
+
+    const measureMaxHeight = () => {
+      let maxH = 0;
+      for (const el of cardEls) {
+        if (el.offsetHeight > maxH) maxH = el.offsetHeight;
+      }
+      if (maxH > 100) {
+        const nextHeight = Math.ceil(maxH);
+        setCardHeight((prev) => (prev === nextHeight ? prev : nextHeight));
+      }
     };
 
-    updateHeight(cardEl.offsetHeight);
-    const ro = new ResizeObserver((entries) => {
-      const h = entries[0]?.contentRect.height;
-      if (h) updateHeight(h);
-    });
-    ro.observe(cardEl);
+    measureMaxHeight();
+
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measureMaxHeight);
+    for (const el of cardEls) {
+      ro.observe(el);
+    }
     return () => ro.disconnect();
-  }, [activeIndex, slideWidth]);
+  }, [items.length, slideWidth]);
 
   // Position track without initial flash, then spring on subsequent index/width changes
   useLayoutEffect(() => {
@@ -102,21 +114,22 @@ function CardCarouselInner<T>({
   if (items.length === 0) return null;
 
   const isFanned = hovered !== undefined ? hovered : isHovered || isDragging;
-  const isFirst = activeIndex <= 0;
-  const isLast = activeIndex >= items.length - 1;
+  const isSingle = items.length <= 1;
   const cardWidth = Math.max(216, slideWidth - 32);
   const stageHeight = reducedMotion
-    ? Math.max(cardHeight + 40, 290)
-    : Math.max(cardHeight + 132, 392);
+    ? Math.max(cardHeight + 40, 200)
+    : Math.max(cardHeight + 132, 280);
 
   const toPrev = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setActiveIndex((prev) => Math.max(0, prev - 1));
+    if (items.length <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
   };
 
   const toNext = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setActiveIndex((prev) => Math.min(items.length - 1, prev + 1));
+    if (items.length <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % items.length);
   };
 
   const toSlide = (index: number, e?: React.MouseEvent) => {
@@ -146,10 +159,12 @@ function CardCarouselInner<T>({
     const velocityThreshold = 280;
 
     let nextIndex = activeIndex;
-    if (info.offset.x < -swipeThreshold || info.velocity.x < -velocityThreshold) {
-      nextIndex = Math.min(items.length - 1, activeIndex + 1);
-    } else if (info.offset.x > swipeThreshold || info.velocity.x > velocityThreshold) {
-      nextIndex = Math.max(0, activeIndex - 1);
+    if (items.length > 1) {
+      if (info.offset.x < -swipeThreshold || info.velocity.x < -velocityThreshold) {
+        nextIndex = (activeIndex + 1) % items.length;
+      } else if (info.offset.x > swipeThreshold || info.velocity.x > velocityThreshold) {
+        nextIndex = (activeIndex - 1 + items.length) % items.length;
+      }
     }
 
     if (nextIndex !== activeIndex) {
@@ -178,6 +193,7 @@ function CardCarouselInner<T>({
       onPointerLeave={(e) => {
         if (e.pointerType !== "touch") setIsHovered(false);
       }}
+      style={{ overflowAnchor: "none" }}
       className={`w-full flex flex-col items-center justify-center relative z-10 overflow-x-clip select-none focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#4C9DB0] focus-visible:ring-offset-4 focus-visible:ring-offset-[#FFF8E0] rounded-3xl ${className}`}
     >
       {/* Carousel stage sized to hold the card plus vertical arc clearance */}
@@ -195,7 +211,7 @@ function CardCarouselInner<T>({
             left: -(items.length - 1) * slideWidth,
             right: 0,
           }}
-          dragElastic={0.18}
+          dragElastic={0.28}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
           animate={trackControls}
@@ -241,7 +257,7 @@ function CardCarouselInner<T>({
                 transition={slideTransition}
               >
                 <div
-                  ref={isActive ? activeCardRef : undefined}
+                  data-carousel-card
                   style={{ width: `${cardWidth}px` }}
                   className="shrink-0"
                 >
@@ -259,9 +275,9 @@ function CardCarouselInner<T>({
           <button
             type="button"
             onClick={toPrev}
-            disabled={isFirst}
-            aria-label="Previous agent"
-            aria-disabled={isFirst}
+            disabled={isSingle}
+            aria-label={`Previous ${itemLabel}`}
+            aria-disabled={isSingle}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#163E48] transition-colors cursor-pointer hover:bg-[#FFEBAF] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#4C9DB0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFF8E0] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -275,7 +291,7 @@ function CardCarouselInner<T>({
                   key={i}
                   type="button"
                   onClick={(e) => toSlide(i, e)}
-                  aria-label={`Go to agent ${i + 1} of ${items.length}`}
+                  aria-label={`Go to ${itemLabel} ${i + 1} of ${items.length}`}
                   aria-current={isCurrent ? "true" : undefined}
                   className={`h-2 rounded-full transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#4C9DB0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFF8E0] ${
                     isCurrent
@@ -290,9 +306,9 @@ function CardCarouselInner<T>({
           <button
             type="button"
             onClick={toNext}
-            disabled={isLast}
-            aria-label="Next agent"
-            aria-disabled={isLast}
+            disabled={isSingle}
+            aria-label={`Next ${itemLabel}`}
+            aria-disabled={isSingle}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#163E48] transition-colors cursor-pointer hover:bg-[#FFEBAF] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#4C9DB0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFF8E0] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
           >
             <ChevronRight className="w-4 h-4" />
@@ -300,7 +316,7 @@ function CardCarouselInner<T>({
         </div>
 
         <span
-          className="font-note text-sm sm:text-base font-bold text-[#1F4F5B] tabular-nums select-none"
+          className="font-note text-sm sm:text-base font-bold text-[#1F4F5B] tabular-nums select-none min-w-[3.25rem] text-center"
           aria-live="polite"
         >
           {activeIndex + 1} / {items.length}

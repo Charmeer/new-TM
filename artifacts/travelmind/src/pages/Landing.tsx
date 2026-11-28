@@ -1,12 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { FlowButton } from "@/components/ui/flow-button";
-import {
-  ScrapbookSticker,
-  useScrapbookMotion,
-  type StickerVariant,
-} from "@/components/ScrapbookStickers";
+import { useScrapbookMotion } from "@/components/ScrapbookStickers";
 import { PageFloatingStickers } from "@/components/PageFloatingStickers";
 import { EditorialTravelSections } from "@/components/editorial/EditorialTravelSections";
 import PushpinTearFooter from "@/components/ui/pushpin-tear-footer";
@@ -17,82 +13,6 @@ import { Plane } from "lucide-react";
 // TODO: Replace with real TravelMind contact email
 const CONTACT_EMAIL = "hello@example.com";
 
-const STICKER_JOBS: {
-  sticker: StickerVariant;
-  job: string;
-  detail: string;
-  accent: string;
-}[] = [
-  {
-    sticker: "pushpin",
-    job: "Destinations",
-    detail: "Cities, countries & layover stops pinned cleanly.",
-    accent: "bg-[#FFEBAF] text-[#163E48]",
-  },
-  {
-    sticker: "clock",
-    job: "Timing",
-    detail: "Dates, trip length & seasonal pacing checked.",
-    accent: "bg-[#FFF8E0] text-[#4C9DB0]",
-  },
-  {
-    sticker: "speech",
-    job: "AI chat",
-    detail: "Local phrasebooks & phonetic street prompts.",
-    accent: "bg-[#1F4F5B] text-[#FFEBAF]",
-  },
-  {
-    sticker: "envelope",
-    job: "Saved trips",
-    detail: "All 7 specialized briefings bundled together.",
-    accent: "bg-[#FFF8E0] text-[#4C9DB0]",
-  },
-  {
-    sticker: "chess",
-    job: "Planning",
-    detail: "Smart backup routes, driving rules & alerts.",
-    accent: "bg-[#FFEBAF] text-[#163E48]",
-  },
-  {
-    sticker: "lightbulb",
-    job: "Ideas",
-    detail: "Culture tips, hidden neighborhoods & food spots.",
-    accent: "bg-[#FFF8E0] text-[#4C9DB0]",
-  },
-  {
-    sticker: "cassette",
-    job: "Trip soundtrack",
-    detail: "The mood, tempo & rhythm of your days away.",
-    accent: "bg-[#1F4F5B] text-[#FFEBAF]",
-  },
-];
-
-function useInViewOnce(threshold = 0.2) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || typeof IntersectionObserver === "undefined") {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [threshold]);
-
-  return { ref, inView };
-}
-
 import { ScrapbookHeroTransition } from "@/components/ScrapbookHeroTransition";
 import { ScrollIntroFlythrough } from "@/components/ScrollIntroFlythrough";
 
@@ -102,9 +22,6 @@ export default function Landing() {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const homeRevealRef = useRef<HTMLDivElement | null>(null);
   useScrapbookMotion(pageRef);
-
-  const chaosSection = useInViewOnce(0.15);
-  const sortSection = useInViewOnce(0.16);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -193,76 +110,6 @@ export default function Landing() {
 
       <div className="relative">
         <PageFloatingStickers variant="landing" />
-
-        {/* SCROLL STORY 1: CHAOS -> 2: SORTING */}
-        <section className="relative z-[2] py-12 md:py-16 lg:py-20 px-4 sm:px-8 border-t border-[#4C9DB0]/40 overflow-hidden">
-          <div className="relative z-10 max-w-5xl mx-auto space-y-4 md:space-y-5">
-          {/* Story Step 1: Chaos */}
-          <div
-            ref={chaosSection.ref}
-            className="grid lg:grid-cols-12 items-center"
-          >
-            <div
-              data-revealed={chaosSection.inView}
-              className="diary-reveal lg:col-span-5"
-            >
-              <h2 className="font-display uppercase text-4xl sm:text-5xl leading-[0.98] tracking-wide text-[#163E48] text-balance">
-                All your travel{" "}
-                <span className="text-[#4C9DB0]">ideas.</span>
-              </h2>
-            </div>
-          </div>
-
-          {/* Story Step 2: Sorting (scroll-triggered snap into tidy sticker-job groups) */}
-          <div ref={sortSection.ref} className="space-y-8">
-            <div
-              data-revealed={sortSection.inView}
-              className="diary-reveal flex flex-col md:flex-row md:items-end justify-between gap-4"
-            >
-              <div className="space-y-2 max-w-xl">
-                <h2 className="font-display uppercase text-4xl sm:text-5xl leading-[0.98] tracking-wide text-[#163E48]">
-                  TravelMind <span className="text-[#4C9DB0]">sorts it.</span>
-                </h2>
-                <p className="text-[#2A5C69] text-base">
-                  Every collage piece takes a real job in your trip briefing—turning loose thoughts into structured intelligence.
-                </p>
-              </div>
-              <FlowButton
-                size="md"
-                variant="primary"
-                text="Make the trip"
-                onClick={() => setLocation("/plan")}
-                className="self-start md:self-auto font-bold"
-              />
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {STICKER_JOBS.map((item, idx) => (
-                <div
-                  key={item.job}
-                  style={{ transitionDelay: `${idx * 70}ms` }}
-                  className={`paper-card-soft rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-600 ease-out ${
-                    sortSection.inView
-                      ? "opacity-100 translate-y-0 rotate-0 scale-100"
-                      : "opacity-0 translate-y-7 rotate-2 scale-95"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-display uppercase text-lg tracking-wide text-[#4C9DB0]">
-                      {item.job}
-                    </span>
-                    <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                      <ScrapbookSticker variant={item.sticker} className="w-12" />
-                    </div>
-                  </div>
-                  <p className="text-sm text-[#2A5C69] leading-snug">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          </div>
-        </section>
 
         <div id="how-it-works" aria-hidden="true" className="h-0 scroll-mt-24" />
 

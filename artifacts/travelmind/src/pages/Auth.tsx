@@ -1,81 +1,92 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { FlowButton } from "@/components/ui/flow-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageFloatingStickers } from "@/components/PageFloatingStickers";
-import {
-  Eye,
-  EyeOff,
-  PlaneTakeoff,
-  Mail,
-  Lock,
-  User,
-  AlertCircle,
-} from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Lock, Mail, PlaneTakeoff, User, type LucideIcon } from "lucide-react";
 
 type AuthMode = "login" | "signup";
 
-const INPUT_CLASS =
-  "h-12 pl-11 bg-[#FFF8DC]/80 border-[1.5px] border-[#4C9DB0] rounded-xl text-[#163E48] placeholder:text-[#2A5C69]/60 " +
-  "transition-shadow focus-visible:border-[#1F4F5B] focus-visible:ring-4 focus-visible:ring-[#4C9DB0]/30";
+const inputCls =
+  "h-10 pl-10 bg-[#FFF8E0] border-[1.5px] border-[#4C9DB0] focus-visible:border-[#1F4F5B] focus-visible:ring-[#4C9DB0]/35 rounded-xl placeholder:text-[#2A5C69]/60";
 
-const COPY: Record<AuthMode, { title: string; sub: string }> = {
-  login: {
-    title: "Welcome back",
-    sub: "Sign in with your email and password.",
-  },
-  signup: {
-    title: "Create your account",
-    sub: "Set up an email and password to get started.",
-  },
-};
-
-/** Field with a leading icon that highlights on focus. */
-function Field({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+/** Label + icon + input (+ show/hide toggle for passwords). */
+function Field({
+  id,
+  label,
+  icon: Icon,
+  secret = false,
+  enter = false,
+  ...input
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  secret?: boolean;
+  /** play the small "slides in" animation (used for fields that appear when switching to Sign up) */
+  enter?: boolean;
+}) {
+  const [show, setShow] = useState(false);
   return (
-    <div className="relative group">
-      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#2A5C69] transition-colors group-focus-within:text-[#1F4F5B] pointer-events-none z-10">
-        {icon}
-      </span>
-      {children}
+    <div className={`space-y-1 ${enter ? "animate-step-enter" : ""}`}>
+      <Label htmlFor={id} className="text-xs sm:text-sm font-semibold text-[#163E48]">
+        {label}
+      </Label>
+      <div className="relative">
+        <Icon
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4C9DB0]"
+        />
+        <Input
+          id={id}
+          {...input}
+          type={secret ? (show ? "text" : "password") : input.type}
+          className={`${inputCls} ${secret ? "pr-10" : ""}`}
+        />
+        {secret && (
+          <button
+            type="button"
+            aria-label={show ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            onClick={() => setShow((v) => !v)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[#2A5C69] hover:text-[#163E48] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4C9DB0]"
+          >
+            {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
-function PasswordToggle({
-  shown,
-  onToggle,
-  label,
-}: {
-  shown: boolean;
-  onToggle: () => void;
-  label: string;
-}) {
+/** Ink postmark with wavy cancellation lines, pasted over the corner of the photo. */
+function PostmarkStamp({ className = "" }: { className?: string }) {
   return (
-    <button
-      type="button"
-      aria-label={shown ? `Hide ${label}` : `Show ${label}`}
-      onClick={onToggle}
-      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[#2A5C69] hover:text-[#163E48] hover:bg-[#4C9DB0]/20 transition-colors cursor-pointer z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F4F5B]"
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 250 160"
+      fill="none"
+      stroke="#1F4F5B"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      className={`pointer-events-none select-none mix-blend-multiply opacity-85 ${className}`}
     >
-      {shown ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-    </button>
+      <defs>
+        <path id="pm-arc" d="M 170 80 m -53 0 a 53 53 0 1 1 106 0 a 53 53 0 1 1 -106 0" />
+      </defs>
+      <path d="M4 52q12-9 24 0t24 0t24 0t24 0" />
+      <path d="M0 76q12-9 24 0t24 0t24 0t24 0t24 0" />
+      <path d="M4 100q12-9 24 0t24 0t24 0t24 0" />
+      <circle cx="170" cy="80" r="70" />
+      <circle cx="170" cy="80" r="62" strokeWidth="1.2" />
+      <text fill="#1F4F5B" stroke="none" fontSize="14" letterSpacing="2.5" style={{ fontFamily: "var(--app-font-display)" }}>
+        <textPath href="#pm-arc">TRAVELMIND • TRIP LOG • TRAVELMIND • TRIP LOG •</textPath>
+      </text>
+      <PlaneTakeoff x="146" y="56" width="48" height="48" strokeWidth={1.7} />
+    </svg>
   );
 }
-
-function getStrength(pw: string): number {
-  let s = 0;
-  if (pw.length >= 8) s++;
-  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
-  if (/\d/.test(pw)) s++;
-  if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) s++;
-  return s;
-}
-
-const STRENGTH_LABEL = ["Too short", "Weak", "Okay", "Good", "Strong"];
-const STRENGTH_COLOR = ["#4C9DB0", "#D9822B", "#E0A526", "#4C9DB0", "#1F4F5B"];
 
 export default function Auth() {
   const [, setLocation] = useLocation();
@@ -86,13 +97,8 @@ export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-
-  const strength = useMemo(() => getStrength(password), [password]);
-  const copy = COPY[mode];
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -148,248 +154,197 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 paper-texture text-[#163E48]">
-      <style>{`
-        @keyframes tm-ticket { from { opacity: 0; transform: translateY(18px) rotate(1.5deg); } to { opacity: 1; transform: translateY(0) rotate(0deg); } }
-        @keyframes tm-field { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-        .tm-ticket { animation: tm-ticket .7s cubic-bezier(.2,.8,.2,1) both; }
-        .tm-field { animation: tm-field .3s ease-out both; }
-        @media (prefers-reduced-motion: reduce) {
-          .tm-ticket, .tm-field { animation: none !important; }
-        }
-      `}</style>
+    <div className="min-h-screen lg:h-dvh lg:overflow-hidden grid lg:grid-cols-12 paper-texture text-[#163E48] overflow-x-clip">
+      {/* LEFT: the photo, pasted into the scrapbook */}
+      <aside className="lg:col-span-7 relative z-10 flex px-5 pt-6 pb-3 sm:px-9 lg:h-full lg:min-h-0 lg:p-8 lg:pr-6">
+        <figure className="auth-print relative w-full lg:h-full flex flex-col rounded-sm p-3 pb-0 sm:p-4 sm:pb-0">
+          <span aria-hidden="true" className="auth-tape auth-tape--teal left-8 -top-3 -rotate-6" />
+          <span aria-hidden="true" className="auth-tape auth-tape--yellow left-[38%] sm:left-1/2 -top-3 rotate-3" />
 
-      {/* LEFT: photograph */}
-      <aside className="lg:col-span-8 relative overflow-hidden bg-[#1F4F5B] min-h-[240px] sm:min-h-[300px] lg:min-h-screen border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[#163E48]">
-        <img
-          src="/assets/aistudio/IMG-20260725-WA0005_7c6f82fe.jpg"
-          alt="Dramatic clouds over a high mountain river valley"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
+          <div className="relative flex-1 min-h-[210px] sm:min-h-[300px] lg:min-h-0 overflow-hidden bg-[#1F4F5B]">
+            <img
+              src="/assets/aistudio/IMG_20250226_071355_bd94df76.jpg"
+              alt="Snow-dusted mountain ridge trail with cabins"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+          </div>
+
+          <figcaption className="flex items-end justify-between gap-6 px-1 py-2.5 sm:py-3.5 shrink-0">
+            <p className="font-note text-base sm:text-2xl leading-snug text-[#1F4F5B]">
+              Cold wind, hot tea, zero signal.
+            </p>
+            <p className="hidden sm:block font-note text-sm text-[#2A5C69] text-right leading-snug">
+              Your next one starts here.
+            </p>
+          </figcaption>
+
+          <PostmarkStamp className="absolute -top-4 -right-2 w-36 sm:-top-8 sm:-right-5 sm:w-56 rotate-[8deg]" />
+        </figure>
       </aside>
 
-      {/* RIGHT: auth form */}
-      <main className="lg:col-span-4 relative overflow-hidden flex flex-col justify-center px-5 py-10 sm:px-10 bg-[#FFEBAF]">
+      {/* RIGHT: the ticket */}
+      <main className="lg:col-span-5 relative z-0 overflow-hidden flex flex-col justify-center px-5 py-6 sm:px-10 lg:h-full lg:min-h-0 lg:py-4 lg:pl-6 lg:pr-10">
         <PageFloatingStickers variant="auth" />
-        <div className="relative z-10 w-full max-w-sm mx-auto space-y-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 font-display text-2xl tracking-wide text-[#163E48]"
-          >
+        <div className="relative z-10 w-full max-w-[30rem] mx-auto space-y-3.5">
+          <Link href="/" className="inline-flex items-center gap-2.5 font-display text-2xl tracking-wide text-[#163E48]">
             <span className="w-8 h-8 rounded-full bg-[#4C9DB0] border-[1.5px] border-[#1F4F5B] flex items-center justify-center">
               <PlaneTakeoff className="w-4 h-4 text-[#163E48]" />
             </span>
             <span>TRAVELMIND</span>
           </Link>
 
-          {/* Boarding-pass card */}
-          <div className="tm-ticket relative">
-            {/* tape strips */}
-            <span className="absolute -top-2.5 left-7 w-14 h-5 -rotate-6 bg-[#4C9DB0]/60 z-20" />
-            <span className="absolute -top-2.5 right-7 w-14 h-5 rotate-3 bg-[#4C9DB0]/60 z-20" />
+          <div className="auth-ticket flex flex-col">
+            {/* Tabs live on the ticket's header strip */}
+            <div className="rounded-t-[1.35rem] bg-[#1F4F5B] p-2.5">
+              <div
+                role="tablist"
+                aria-label="Authentication mode"
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#163E48]/60"
+              >
+                {(["login", "signup"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === m}
+                    onClick={() => switchMode(m)}
+                    className={`py-1.5 rounded-lg text-sm font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFEBAF] ${
+                      mode === m
+                        ? "bg-[#FFEBAF] text-[#163E48] shadow-[0_2px_0_rgba(0,0,0,0.2)]"
+                        : "text-[#FFEBAF]/80 hover:text-[#FFEBAF]"
+                    }`}
+                  >
+                    {m === "login" ? "Log in" : "Sign up"}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div className="paper-card rounded-3xl overflow-hidden">
-              {/* ticket stub: mode switch */}
-              <div className="p-5 sm:p-6 pb-5">
-                <div
-                  role="tablist"
-                  aria-label="Authentication mode"
-                  className="relative flex p-1 rounded-xl bg-[#FFEBAF]/70 border border-[#4C9DB0]/65"
-                >
-                  <span
-                    aria-hidden
-                    className="absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-lg bg-[#1F4F5B] shadow-sm transition-transform duration-300 ease-out"
-                    style={{ transform: mode === "login" ? "translateX(0)" : "translateX(100%)" }}
-                  />
-                  {(["login", "signup"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === m}
-                      onClick={() => switchMode(m)}
-                      className={`relative z-10 flex-1 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4F5B] ${
-                        mode === m ? "text-[#FFEBAF]" : "text-[#2A5C69] hover:text-[#163E48]"
-                      }`}
-                    >
-                      {m === "login" ? "Log in" : "Sign up"}
-                    </button>
-                  ))}
-                </div>
+            <div className="auth-perf" aria-hidden="true"><i /></div>
+
+            <div className="px-5 sm:px-6 pt-1 pb-4 flex flex-col gap-3.5">
+              <div>
+                <h2 className="font-display uppercase text-2xl tracking-wide text-[#163E48]">
+                  {mode === "login" ? "Welcome back" : "Create your account"}
+                </h2>
+                <p className="font-note text-sm text-[#2A5C69] mt-1">
+                  {mode === "login"
+                    ? "Sign in with your email and password."
+                    : "Set up an email and password to get started."}
+                </p>
               </div>
 
-              {/* perforation */}
-              <div className="relative h-0" aria-hidden>
-                <div className="absolute inset-x-5 top-0 border-t-2 border-dashed border-[#4C9DB0]/70" />
-                <span className="absolute -left-3.5 -top-3.5 w-7 h-7 rounded-full bg-[#FFEBAF] border-[1.5px] border-[#163E48]" />
-                <span className="absolute -right-3.5 -top-3.5 w-7 h-7 rounded-full bg-[#FFEBAF] border-[1.5px] border-[#163E48]" />
-              </div>
-
-              {/* ticket body */}
-              <div className="p-5 sm:p-6 pt-7 space-y-5">
-                <div>
-                  <h2 className="font-display uppercase text-2xl tracking-wide text-[#163E48]">
-                    {copy.title}
-                  </h2>
-                  <p className="font-note text-sm text-[#2A5C69] mt-1">{copy.sub}</p>
-                </div>
-
-                <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+                {/* Fixed minimum height on desktop keeps the button, footer, and stub completely stationary */}
+                <div className="lg:min-h-[214px] flex flex-col justify-start gap-2.5">
                   {mode === "signup" && (
-                    <div className="tm-field space-y-1.5">
-                      <Label htmlFor="auth-name" className="text-sm font-semibold text-[#163E48]">
-                        Name *
-                      </Label>
-                      <Field icon={<User className="w-4 h-4" />}>
-                        <Input
-                          id="auth-name"
-                          name="name"
-                          type="text"
-                          autoComplete="name"
-                          required
-                          placeholder="Alex Rivera"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          className={INPUT_CLASS}
-                        />
-                      </Field>
-                    </div>
+                    <Field
+                      id="auth-name"
+                      name="name"
+                      label="Name"
+                      icon={User}
+                      enter
+                      type="text"
+                      autoComplete="name"
+                      required
+                      placeholder="Alex Rivera"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   )}
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="auth-email" className="text-sm font-semibold text-[#163E48]">
-                      Email *
-                    </Label>
-                    <Field icon={<Mail className="w-4 h-4" />}>
-                      <Input
-                        id="auth-email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        placeholder="you@example.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className={INPUT_CLASS}
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="auth-password" className="text-sm font-semibold text-[#163E48]">
-                      Password *
-                    </Label>
-                    <Field icon={<Lock className="w-4 h-4" />}>
-                      <Input
-                        id="auth-password"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  <Field
+                    id="auth-email"
+                    name="email"
+                    label="Email"
+                    icon={Mail}
+                    type="email"
+                    autoComplete="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <div className={mode === "signup" ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : ""}>
+                    <Field
+                      id="auth-password"
+                      name="password"
+                      label="Password"
+                      icon={Lock}
+                      secret
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      required
+                      minLength={8}
+                      placeholder={mode === "signup" ? "Min. 8 chars" : "At least 8 characters"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    {mode === "signup" && (
+                      <Field
+                        id="auth-confirm-password"
+                        name="confirmPassword"
+                        label="Confirm password"
+                        icon={Lock}
+                        secret
+                        enter
+                        autoComplete="new-password"
                         required
                         minLength={8}
-                        placeholder="At least 8 characters"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className={`${INPUT_CLASS} pr-11`}
+                        placeholder="Re-enter password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
                       />
-                      <PasswordToggle
-                        shown={showPassword}
-                        onToggle={() => setShowPassword((v) => !v)}
-                        label="password"
-                      />
-                    </Field>
-
-                    {mode === "signup" && password.length > 0 && (
-                      <div className="tm-field flex items-center gap-2 pt-1" aria-live="polite">
-                        <div className="flex gap-1 flex-1">
-                          {[1, 2, 3, 4].map((i) => (
-                            <span
-                              key={i}
-                              className="h-1.5 flex-1 rounded-full transition-colors duration-300"
-                              style={{
-                                backgroundColor: i <= strength ? STRENGTH_COLOR[strength] : "#4C9DB0",
-                                opacity: i <= strength ? 1 : 0.25,
-                              }}
-                            />
-                          ))}
-                        </div>
-                        <span className="font-note text-xs text-[#2A5C69] w-14 text-right">
-                          {STRENGTH_LABEL[strength]}
-                        </span>
-                      </div>
                     )}
                   </div>
-
-                  {mode === "signup" && (
-                    <div className="tm-field space-y-1.5">
-                      <Label
-                        htmlFor="auth-confirm-password"
-                        className="text-sm font-semibold text-[#163E48]"
-                      >
-                        Confirm password *
-                      </Label>
-                      <Field icon={<Lock className="w-4 h-4" />}>
-                        <Input
-                          id="auth-confirm-password"
-                          name="confirmPassword"
-                          type={showConfirmPassword ? "text" : "password"}
-                          autoComplete="new-password"
-                          required
-                          minLength={8}
-                          placeholder="Re-enter password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          className={`${INPUT_CLASS} pr-11`}
-                        />
-                        <PasswordToggle
-                          shown={showConfirmPassword}
-                          onToggle={() => setShowConfirmPassword((v) => !v)}
-                          label="confirm password"
-                        />
-                      </Field>
-                    </div>
-                  )}
 
                   {formError && (
                     <div
                       role="alert"
-                      className="tm-field flex items-start gap-2 p-3 rounded-xl border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/25 text-[#163E48] text-xs sm:text-sm font-medium"
+                      className="animate-step-enter flex items-start gap-2 px-3 py-2 rounded-xl border-[1.5px] border-[#1F4F5B] bg-[#FFEBAF] shadow-[2px_2px_0_#4C9DB0] text-[#163E48] text-xs font-medium"
                     >
-                      <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                      <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
                       <span>{formError}</span>
                     </div>
                   )}
+                </div>
 
-                  <FlowButton
-                    type="submit"
-                    size="lg"
-                    variant="primary"
-                    loading={submitting}
-                    disabled={submitting}
-                    text={
-                      submitting
-                        ? mode === "login"
-                          ? "Signing in..."
-                          : "Creating account..."
-                        : mode === "login"
-                          ? "Log in"
-                          : "Create account"
-                    }
-                    className="w-full"
-                  />
-                </form>
+                <FlowButton
+                  type="submit"
+                  size="md"
+                  variant="primary"
+                  loading={submitting}
+                  disabled={submitting}
+                  text={
+                    submitting
+                      ? mode === "login"
+                        ? "Signing in..."
+                        : "Creating account..."
+                      : mode === "login"
+                        ? "Log in"
+                        : "Create account"
+                  }
+                  className="w-full"
+                />
+              </form>
 
-                <p className="font-note text-sm text-center text-[#2A5C69]">
-                  {mode === "login" ? "New to TravelMind?" : "Already have an account?"}{" "}
-                  <button
-                    type="button"
-                    onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-                    className="font-bold text-[#163E48] underline decoration-[#4C9DB0] decoration-2 underline-offset-4 hover:decoration-[#1F4F5B] cursor-pointer"
-                  >
-                    {mode === "login" ? "Create an account" : "Log in"}
-                  </button>
-                </p>
-              </div>
+              <p className="text-center font-note text-sm text-[#2A5C69]">
+                {mode === "login" ? "New to TravelMind? " : "Already have an account? "}
+                <button
+                  type="button"
+                  onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+                  className="font-bold text-[#163E48] underline decoration-[#4C9DB0] decoration-2 underline-offset-4 hover:decoration-[#1F4F5B] cursor-pointer"
+                >
+                  {mode === "login" ? "Create an account" : "Log in"}
+                </button>
+              </p>
+            </div>
+
+            {/* Tear-off stub */}
+            <div className="auth-perf" aria-hidden="true"><i /></div>
+            <div className="flex items-center justify-between gap-4 px-5 sm:px-6 pb-4">
+              <p className="font-note text-xs sm:text-sm leading-snug text-[#2A5C69] max-w-[13rem]">
+                Trips you plan are saved to your account.
+              </p>
+              <span className="auth-barcode" aria-hidden="true" />
             </div>
           </div>
         </div>

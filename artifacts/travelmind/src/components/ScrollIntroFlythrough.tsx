@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 /**
  * All existing PNG images in the project's public asset folders.
@@ -91,13 +91,34 @@ interface ScrollIntroFlythroughProps {
   revealTargetRef: RefObject<HTMLDivElement | null>;
 }
 
+const AUTOPLAY_DURATION_MS = 5200;
+
+function setIntroState(done: boolean) {
+  if (typeof window === "undefined") return;
+  const next = done ? "done" : "playing";
+  if (document.documentElement.dataset.intro !== next) {
+    document.documentElement.dataset.intro = next;
+    window.dispatchEvent(
+      new CustomEvent("travelmind:intro-change", { detail: { done } }),
+    );
+  }
+}
+
+function shouldSkipIntro(): boolean {
+  if (typeof window === "undefined") return true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+  if (window.scrollY > 40) return true;
+  if (window.location.hash && window.location.hash !== "#home") return true;
+  return false;
+}
+
 export function ScrollIntroFlythrough({
   quote,
   revealTargetRef,
 }: ScrollIntroFlythroughProps) {
-  const trackRef = useRef<HTMLElement | null>(null);
   const quoteWrapRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [isComplete, setIsComplete] = useState<boolean>(() => shouldSkipIntro());
 
   const cards = CARD_SLOTS.map((slot, index) => ({
     ...slot,
@@ -105,86 +126,76 @@ export function ScrollIntroFlythrough({
     src: introImages[index % introImages.length],
   }));
 
+  // Set initial pre-paint state cleanly so the home screen never flashes before the intro starts
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
-    const trackEl = trackRef.current;
-    if (!trackEl) return;
+    const revealEl = revealTargetRef.current;
 
-    const setIntroState = (done: boolean) => {
-      const next = done ? "done" : "playing";
-      if (document.documentElement.dataset.intro !== next) {
-        document.documentElement.dataset.intro = next;
-        window.dispatchEvent(
-          new CustomEvent("travelmind:intro-change", { detail: { done } }),
-        );
-      }
-    };
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    if (isComplete) {
       setIntroState(true);
+      if (revealEl) {
+        revealEl.style.opacity = "1";
+        revealEl.style.transform = "none";
+        revealEl.style.pointerEvents = "auto";
+        revealEl.style.willChange = "auto";
+      }
       return;
     }
 
-    const rect = trackEl.getBoundingClientRect();
-    const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-    const p = clamp(-rect.top / scrollable, 0, 1);
-    setIntroState(p >= 0.95);
-  }, []);
+    setIntroState(false);
+    if (revealEl) {
+      revealEl.style.opacity = "0";
+      revealEl.style.transform = "translate3d(0, 26px, 0)";
+      revealEl.style.pointerEvents = "none";
+    }
+  }, [isComplete, revealTargetRef]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const trackEl = trackRef.current;
-    if (!trackEl) return;
+    if (typeof window === "undefined") return undefined;
 
-    const setIntroState = (done: boolean) => {
-      const next = done ? "done" : "playing";
-      if (document.documentElement.dataset.intro !== next) {
-        document.documentElement.dataset.intro = next;
-        window.dispatchEvent(
-          new CustomEvent("travelmind:intro-change", { detail: { done } }),
-        );
-      }
-    };
-
-    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    const applyReducedMotionState = () => {
+    const revealHomeImmediately = () => {
       setIntroState(true);
       const revealEl = revealTargetRef.current;
       if (revealEl) {
         revealEl.style.opacity = "1";
         revealEl.style.transform = "none";
         revealEl.style.pointerEvents = "auto";
+        revealEl.style.willChange = "auto";
       }
-      if (quoteWrapRef.current) {
-        quoteWrapRef.current.style.opacity = "1";
-        quoteWrapRef.current.style.transform = "none";
-      }
-      cardRefs.current.forEach((node) => {
-        if (node) {
-          node.style.opacity = "0";
-        }
-      });
+      setIsComplete(true);
     };
 
-    if (reducedMotionQuery.matches) {
-      applyReducedMotionState();
-      return () => {
-        setIntroState(true);
-      };
+    if (isComplete) {
+      revealHomeImmediately();
+      return undefined;
     }
 
-    let targetP = 0;
-    let displayedP = 0;
-    let rafId = 0;
-    let lastTime = 0;
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reducedMotionQuery.matches) {
+      revealHomeImmediately();
+      return undefined;
+    }
 
-    const computeScrollProgress = (): number => {
-      const rect = trackEl.getBoundingClientRect();
-      const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-      return clamp(-rect.top / scrollable, 0, 1);
+    setIntroState(false);
+
+    // Lock vertical scrolling while the autoplay intro runs (scrollbar-gutter: stable prevents shift)
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    let scrollLocked = true;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    const unlockScroll = () => {
+      if (!scrollLocked) return;
+      scrollLocked = false;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
     };
+
+    let elapsedMs = 0;
+    let lastTime = 0;
+    let rafId = 0;
+    let currentP = 0;
 
     const renderFrame = (p: number) => {
       const vw = window.innerWidth || 1280;
@@ -243,54 +254,48 @@ export function ScrollIntroFlythrough({
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rX.toFixed(2)}deg) rotateY(${rY.toFixed(2)}deg) rotateZ(${rZ.toFixed(2)}deg)`;
       }
 
-      // ── ACT 6: Home Screen Fades In (p 0.93–1.00) ──
+      // ── ACT 6: Home Screen ("TRAVEL WITH A MIND OF ITS OWN.") Fades In (p 0.91–1.00) ──
       const revealEl = revealTargetRef.current;
       if (revealEl) {
-        const homeIn = smoothstep(0.93, 1.0, p);
+        const homeIn = smoothstep(0.91, 1.0, p);
         revealEl.style.opacity = homeIn.toFixed(4);
-        revealEl.style.transform = `translate3d(0, ${((1 - homeIn) * 26).toFixed(2)}px, 0)`;
+        revealEl.style.transform =
+          p >= 1 ? "none" : `translate3d(0, ${((1 - homeIn) * 26).toFixed(2)}px, 0)`;
         revealEl.style.pointerEvents = homeIn > 0.35 ? "auto" : "none";
+        if (p >= 1) {
+          revealEl.style.willChange = "auto";
+        }
       }
 
-      // Navbar reveal threshold: hidden during intro, shown once progress >= 0.95
-      setIntroState(p >= 0.95);
+      // Reveal navbar & unlock scroll as home screen arrives
+      if (p >= 0.95) {
+        unlockScroll();
+        setIntroState(true);
+      }
     };
 
     const tick = (now: number) => {
       rafId = 0;
-      const dt = lastTime ? Math.min(48, now - lastTime) : 16.667;
+      const dt = lastTime ? Math.min(48, Math.max(0, now - lastTime)) : 16.667;
       lastTime = now;
 
-      // Frame-rate normalized lerp (~0.10 per 60fps frame)
-      const alpha = 1 - Math.pow(1 - 0.1, dt / 16.667);
-      const diff = targetP - displayedP;
+      elapsedMs += dt;
+      currentP = clamp(elapsedMs / AUTOPLAY_DURATION_MS, 0, 1);
+      renderFrame(currentP);
 
-      if (Math.abs(diff) < 0.00015) {
-        displayedP = targetP;
-        renderFrame(displayedP);
-        lastTime = 0;
+      if (currentP >= 1) {
+        unlockScroll();
+        setIntroState(true);
+        setIsComplete(true);
         return;
       }
 
-      displayedP += diff * alpha;
-      renderFrame(displayedP);
       rafId = window.requestAnimationFrame(tick);
     };
 
-    const schedule = () => {
-      targetP = computeScrollProgress();
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(tick);
-      }
+    const handleResize = () => {
+      renderFrame(currentP);
     };
-
-    // Initialize synchronously to current scroll position (supports reload mid-page)
-    targetP = computeScrollProgress();
-    displayedP = targetP;
-    renderFrame(displayedP);
-
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
 
     const handleMotionChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
@@ -298,32 +303,37 @@ export function ScrollIntroFlythrough({
           window.cancelAnimationFrame(rafId);
           rafId = 0;
         }
-        applyReducedMotionState();
-      } else {
-        schedule();
+        unlockScroll();
+        revealHomeImmediately();
       }
     };
 
+    // Draw frame 0 immediately, then kick off smooth autoplay
+    renderFrame(0);
+    rafId = window.requestAnimationFrame(tick);
+
+    window.addEventListener("resize", handleResize, { passive: true });
     if (typeof reducedMotionQuery.addEventListener === "function") {
       reducedMotionQuery.addEventListener("change", handleMotionChange);
     }
 
     return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", handleResize);
       if (typeof reducedMotionQuery.removeEventListener === "function") {
         reducedMotionQuery.removeEventListener("change", handleMotionChange);
       }
       if (rafId) {
         window.cancelAnimationFrame(rafId);
       }
+      unlockScroll();
       setIntroState(true);
     };
-  }, [revealTargetRef]);
+  }, [isComplete, revealTargetRef]);
+
+  if (isComplete) return null;
 
   return (
     <section
-      ref={trackRef}
       aria-label="TravelMind visual introduction"
       className="scroll-intro-track"
     >
