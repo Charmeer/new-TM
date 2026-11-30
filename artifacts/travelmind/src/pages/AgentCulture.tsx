@@ -46,7 +46,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Globe className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Destination Overview</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Destination Overview</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5 text-sm">
             {overview.cultural_identity && <p className="text-[#163E48]">{overview.cultural_identity}</p>}
@@ -75,7 +75,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <BookOpen className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Customs & Etiquette</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Customs & Etiquette</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {etiquette.greeting_style && (
@@ -135,7 +135,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Shirt className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Dress Code Guide</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Dress Code Guide</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-[#2A5C69]">
             {dress.general_street_wear && <p><span className="font-semibold text-[#163E48]">Street:</span> {dress.general_street_wear}</p>}
@@ -159,7 +159,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Essential Phrases</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Essential Phrases</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -179,7 +179,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Calendar className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Festivals During Your Visit</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Festivals During Your Visit</CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-2">
             {festivals.during_travel_dates.map((f: any, i: number) => (
@@ -204,7 +204,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/15 rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Local Laws to Know</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Local Laws to Know</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -222,7 +222,7 @@ function CultureDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl bg-[#FFF3CC]">
           <CardContent className="p-5 text-sm">
             <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <span className="font-display font-bold text-[#163E48]">Cultural Sensitivity Score:</span>
+              <span className="font-display font-bold text-[#163E48] dashboard-subheading">Cultural Sensitivity Score:</span>
               <span className="font-display text-2xl font-extrabold text-[#1F4F5B] tabular-nums">{sensitivity.score}/10</span>
               {sensitivity.risk_level && <StatusBadge value={sensitivity.risk_level + " risk"} />}
             </div>

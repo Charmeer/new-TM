@@ -25,7 +25,7 @@ function BudgetDisplay({ data }: { data: any }) {
     <div className="space-y-5">
       {d.destination && (
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-display font-bold text-lg text-[#163E48]">{d.destination}</span>
+          <span className="font-display font-bold text-lg text-[#163E48] dashboard-subheading">{d.destination}</span>
           {currency && <Badge variant="outline" className="text-xs border-[#1F4F5B]/45 bg-[#FFF8E0]">{currency}</Badge>}
         </div>
       )}
@@ -73,7 +73,7 @@ function BudgetDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Wallet className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Daily Breakdown</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Daily Breakdown</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-1.5">
@@ -95,7 +95,7 @@ function BudgetDisplay({ data }: { data: any }) {
       {Object.keys(total).length > 0 && (
         <Card className="paper-card-soft rounded-2xl bg-[#FFF3CC]">
           <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Total Trip Estimate</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Total Trip Estimate</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-1.5 text-sm">
@@ -114,7 +114,7 @@ function BudgetDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Star className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Accommodation Picks</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Accommodation Picks</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {accommodation.slice(0, 4).map((a: any, i: number) => (
@@ -141,7 +141,7 @@ function BudgetDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Star className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Recommended Activities</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Recommended Activities</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {activities.slice(0, 6).map((a: any, i: number) => (
@@ -165,7 +165,7 @@ function BudgetDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <TrendingDown className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Money-Saving Tips</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Money-Saving Tips</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -184,7 +184,7 @@ function BudgetDisplay({ data }: { data: any }) {
         <Card className="border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/15 rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Hidden Costs</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Hidden Costs</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -203,7 +203,7 @@ function BudgetDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <CreditCard className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Payment Tips</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Payment Tips</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-[#2A5C69]">{typeof d.payment_tips === "string" ? d.payment_tips : JSON.stringify(d.payment_tips)}</p>

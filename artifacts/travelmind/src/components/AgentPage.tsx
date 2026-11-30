@@ -103,7 +103,7 @@ export function AgentPage({ title, description, icon: Icon, fetchData, formatDat
               </div>
             </div>
             <div className="space-y-1.5">
-              <p className="font-display text-xl font-bold text-[#163E48]">
+              <p className="font-display text-xl font-bold text-[#163E48] dashboard-subheading">
                 Putting your briefing together...
               </p>
               <p className="font-note text-sm font-bold text-[#1F4F5B]">
@@ -126,7 +126,7 @@ export function AgentPage({ title, description, icon: Icon, fetchData, formatDat
               <RefreshCw className="w-6 h-6 text-[#1F4F5B]" />
             </div>
             <div className="space-y-1">
-              <p className="font-display font-bold text-lg text-[#163E48]">Analysis Failed</p>
+              <p className="font-display font-bold text-lg text-[#163E48] dashboard-subheading">Analysis Failed</p>
               <p className="text-sm text-[#2A5C69] max-w-sm">{error}</p>
             </div>
             <FlowButton
@@ -175,7 +175,7 @@ export function AgentPage({ title, description, icon: Icon, fetchData, formatDat
               </div>
             </div>
             <div className="space-y-2 max-w-sm">
-              <p className="font-display text-xl font-bold text-[#163E48]">Ready to brief you</p>
+              <p className="font-display text-xl font-bold text-[#163E48] dashboard-subheading">Ready to brief you</p>
               <p className="text-sm text-[#2A5C69]">
                 Run this desk to turn your trip brief into a scannable, practical guide.
               </p>

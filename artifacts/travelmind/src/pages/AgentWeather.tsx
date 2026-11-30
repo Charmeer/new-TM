@@ -56,7 +56,7 @@ function WeatherDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Thermometer className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Conditions</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Conditions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {d.current_season && <p><span className="text-[#2A5C69]">Season:</span> <span className="font-medium text-[#163E48]">{d.current_season}</span></p>}
@@ -76,7 +76,7 @@ function WeatherDisplay({ data }: { data: any }) {
           <Card className={`rounded-2xl border-[1.5px] ${d.calamity_prediction_alert.status === "CLEAR" ? "bg-[#FFF8E0] border-[#4C9DB0]/55" : "bg-[#4C9DB0]/15 border-[#1F4F5B]"}`}>
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#1F4F5B]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Calamity Risk</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Calamity Risk</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5 text-sm">
               <StatusBadge value={d.calamity_prediction_alert.status} map={severityColors} />
@@ -104,7 +104,7 @@ function WeatherDisplay({ data }: { data: any }) {
           <CardHeader className="pb-2 flex-row items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Shield className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Hazard Risk Assessment</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Hazard Risk Assessment</CardTitle>
             </div>
             {d.hazard_risk_assessment.overall_risk_level && (
               <StatusBadge value={d.hazard_risk_assessment.overall_risk_level} map={severityColors} />
@@ -131,7 +131,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Heart className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Travel Health Index</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Travel Health Index</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
@@ -158,7 +158,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-3 flex-row items-center gap-2">
             <Wind className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Day-by-Day Forecast Timeline</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Day-by-Day Forecast Timeline</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:border-l-2 before:border-dashed before:border-[#4C9DB0]/65">
@@ -193,7 +193,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Leaf className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Allergen Alerts</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Allergen Alerts</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2.5">
@@ -217,7 +217,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <MapPin className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Environmental Factors</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Environmental Factors</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {d.seasonal_environmental_factors.sensory_note && (
@@ -238,7 +238,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <ChevronRight className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Packing Tips</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Packing Tips</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -258,7 +258,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Shield className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Safety Recommendations</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Safety Recommendations</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -278,7 +278,7 @@ function WeatherDisplay({ data }: { data: any }) {
         <Card className="border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/15 rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Phone className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Emergency Contacts</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Emergency Contacts</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">

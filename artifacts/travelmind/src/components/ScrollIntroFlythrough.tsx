@@ -49,12 +49,12 @@ interface CardSlot {
 }
 
 /**
- * 16 scattered 3D flight slots: cards sweep in from around the outer edges,
- * above, below, and sides with varied depth & parallax and converge into the center.
+ * 16 scattered 3D flight slots: stickers enter from around the outer edges
+ * and sweep inward at varied depths and parallax speeds to converge into the center.
  * Timeline:
  *  - Act 1 (0.00–0.08): no cards visible
- *  - Act 2 (0.08–0.55): cards swoop in staggered from outer edges toward center
- *  - Act 3 (0.45–0.75): cards converge deep into the center and fade out completely by 0.74
+ *  - Act 2 (0.08–0.55): cards enter staggered from outer edges/foreground
+ *  - Act 3 (0.45–0.75): cards converge into the center depth and fade out by 0.74
  */
 const CARD_SLOTS: CardSlot[] = [
   { width: 224, xVw: -20, yVh: -14, rotZ: -7, rotX: 4, rotY: 6, startZ: -1720, endZ: 840, startP: 0.085, endP: 0.46, driftX: -0.95, driftY: -0.62, speedPower: 1.55 },
@@ -203,7 +203,7 @@ export function ScrollIntroFlythrough({
       const offsetScale = vw < 640 ? 0.54 : vw < 1024 ? 0.78 : 1;
 
       // ── ACTS 1–5: Quote opacity & subtle exit motion ──
-      // p 0.00–0.85: Quote stays fully visible (Act 1 clear, Acts 2–3 surrounded by converging cards, Act 4 clean again)
+      // p 0.00–0.85: Quote stays fully visible (Act 1 clear, Acts 2–3 covered by converging cards, Act 4 clean again)
       // p 0.85–0.93: Act 5, quote smoothly fades out
       const quoteFadeOut = smoothstep(0.85, 0.93, p);
       const quoteOpacity = 1 - quoteFadeOut;
@@ -212,7 +212,7 @@ export function ScrollIntroFlythrough({
         quoteWrapRef.current.style.transform = `translate3d(0, ${(-18 * quoteFadeOut).toFixed(2)}px, 0) scale(${(1 - 0.03 * quoteFadeOut).toFixed(4)})`;
       }
 
-      // ── ACTS 2–3: Floating 3D PNG Cards converging into center (p 0.08–0.75) ──
+      // ── ACTS 2–3: Converging 3D PNG Cards (p 0.08–0.75) ──
       for (let i = 0; i < cards.length; i++) {
         const el = cardRefs.current[i];
         if (!el) continue;
@@ -225,21 +225,20 @@ export function ScrollIntroFlythrough({
           continue;
         }
 
-        // Reverse progress u (1 -> 0) so stickers enter from outer edges/foreground and converge into center
-        const u = 1 - t;
+        const revT = 1 - t;
 
-        // Opacity: fade in smoothly from outer perimeter -> full visibility -> fade out right as they converge into center
+        // Opacity: fade in smoothly as card enters from outer edges -> full visibility -> fade out as it reaches center depth
         const fadeIn = smoothstep(0.0, 0.32, t);
         const fadeOut = 1 - smoothstep(0.82, 1.0, t);
         const opacity = fadeIn * fadeOut;
 
-        // Parallax depth deceleration: start close/wide and pull into deep center along Z
-        const zProgress = Math.pow(u, card.speedPower);
+        // Reverse parallax depth: sweep from near outer foreground (endZ) into deep center (startZ)
+        const zProgress = Math.pow(revT, card.speedPower);
         const z = card.startZ + (card.endZ - card.startZ) * zProgress;
 
-        // Converge from outer drift/spread all the way to (0, 0) at center
-        const spreadFactor = smoothstep(0.0, 0.75, u);
-        const entryPush = smoothstep(0.62, 1.0, u);
+        // Converge inward from outer edges & radial offsets directly into viewport center
+        const spreadFactor = smoothstep(0.0, 0.75, revT);
+        const entryPush = smoothstep(0.62, 1.0, revT);
         const baseX = (card.xVw / 100) * vw * offsetScale * spreadFactor;
         const baseY = (card.yVh / 100) * vh * offsetScale * spreadFactor;
         const extraX = card.driftX * vw * 0.24 * offsetScale * entryPush * entryPush;
@@ -248,10 +247,10 @@ export function ScrollIntroFlythrough({
         const x = baseX + extraX;
         const y = baseY + extraY;
 
-        // Subtle dynamic tilt shift during convergence
-        const rZ = card.rotZ * (0.85 + 0.3 * u);
-        const rX = card.rotX * (1 - 0.35 * u);
-        const rY = card.rotY * (1 - 0.35 * u);
+        // Subtle dynamic tilt shift during inward convergence
+        const rZ = card.rotZ * (0.85 + 0.3 * revT);
+        const rX = card.rotX * (1 - 0.35 * revT);
+        const rY = card.rotY * (1 - 0.35 * revT);
 
         el.style.opacity = opacity.toFixed(4);
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rX.toFixed(2)}deg) rotateY(${rY.toFixed(2)}deg) rotateZ(${rZ.toFixed(2)}deg)`;

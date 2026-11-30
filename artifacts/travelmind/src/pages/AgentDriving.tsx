@@ -57,7 +57,7 @@ function DrivingDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-3 flex-row items-center gap-2">
             <Car className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Daily Driving Timeline</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Daily Driving Timeline</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:border-l-2 before:border-dashed before:border-[#4C9DB0]/65">
@@ -105,7 +105,7 @@ function DrivingDisplay({ data }: { data: any }) {
         <Card className="border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/15 rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Dangerous Stretches</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Dangerous Stretches</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {d.dangerous_stretches.map((s: any, i: number) => (
@@ -133,7 +133,7 @@ function DrivingDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Wrench className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Vehicle Advice</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Vehicle Advice</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ function DrivingDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <CheckSquare className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Driver Checklist</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Driver Checklist</CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2">
@@ -174,7 +174,7 @@ function DrivingDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Phone className="w-4 h-4 text-[#1F4F5B]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Emergency Contacts</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Emergency Contacts</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5">
               {d.emergency_contacts.map((c: any, i: number) => (
@@ -194,7 +194,7 @@ function DrivingDisplay({ data }: { data: any }) {
       {(d.fuel_advisory || d.parking_advisory || d.night_driving_assessment) && (
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Additional Notes</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Additional Notes</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-[#2A5C69]">
             {d.fuel_advisory && <p><span className="font-semibold text-[#163E48]">Fuel:</span> {d.fuel_advisory}</p>}

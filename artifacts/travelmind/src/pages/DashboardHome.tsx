@@ -278,7 +278,7 @@ export default function DashboardHome() {
           />
           <CardHeader className="pb-2 flex-row items-center gap-2 pt-5">
             <Globe className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-sm font-bold text-[#163E48]">
+            <CardTitle className="font-display text-sm font-bold text-[#163E48] dashboard-subheading">
               Trip Preferences
             </CardTitle>
           </CardHeader>
@@ -296,7 +296,7 @@ export default function DashboardHome() {
           <PaperclipPin className="w-5 h-9 absolute -top-4 right-5 rotate-6" />
           <CardHeader className="pb-2 flex-row items-center gap-2 pt-5">
             <UtensilsCrossed className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-sm font-bold text-[#163E48]">
+            <CardTitle className="font-display text-sm font-bold text-[#163E48] dashboard-subheading">
               Dietary & Health Flags
             </CardTitle>
           </CardHeader>
@@ -326,7 +326,7 @@ export default function DashboardHome() {
           />
           <CardHeader className="pb-2 flex-row items-center gap-2 pt-5">
             <Languages className="w-4 h-4 text-[#163E48]" />
-            <CardTitle className="font-display text-sm font-bold text-[#163E48]">
+            <CardTitle className="font-display text-sm font-bold text-[#163E48] dashboard-subheading">
               Language Profile
             </CardTitle>
           </CardHeader>
@@ -393,7 +393,7 @@ export default function DashboardHome() {
                     </div>
                   </div>
                   <div>
-                    <p className="font-display font-bold text-base leading-tight text-[#163E48]">
+                    <p className="font-display font-bold text-base leading-tight text-[#163E48] dashboard-subheading">
                       {name}
                     </p>
                     <p className="text-xs text-[#2A5C69] mt-1 leading-snug">{desc}</p>

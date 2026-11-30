@@ -39,7 +39,7 @@ function LanguageDisplay({ data }: { data: any }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        {d.destination && <span className="font-display font-bold text-lg text-[#163E48]">{d.destination}</span>}
+        {d.destination && <span className="font-display font-bold text-lg text-[#163E48] dashboard-subheading">{d.destination}</span>}
         {d.local_language && (
           <Badge className="bg-[#4C9DB0] text-[#163E48] border border-[#1F4F5B]">{d.local_language}</Badge>
         )}
@@ -73,7 +73,7 @@ function LanguageDisplay({ data }: { data: any }) {
         <Card className="bg-[#4C9DB0]/20 border-[1.5px] border-[#1F4F5B] shadow-[3px_3px_0_#1F4F5B] rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[#163E48]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Phrases You Need Help With</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Phrases You Need Help With</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -106,7 +106,7 @@ function LanguageDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Essential Phrases</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Essential Phrases</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -137,7 +137,7 @@ function LanguageDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <BookOpen className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Survival Phrases</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Survival Phrases</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid sm:grid-cols-2 gap-2.5">
@@ -157,7 +157,7 @@ function LanguageDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Globe className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Communication Customs</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Communication Customs</CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-2">
             {Object.entries(customs).map(([key, val]) => (
@@ -174,7 +174,7 @@ function LanguageDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Smartphone className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Tech & Translation Tools</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Tech & Translation Tools</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {translationApps.length > 0 && (
@@ -199,7 +199,7 @@ function LanguageDisplay({ data }: { data: any }) {
       {Object.keys(scripts).length > 0 && (
         <Card className="paper-card-soft rounded-2xl bg-[#FFF3CC]">
           <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Script Tips</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Script Tips</CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-1.5 text-[#2A5C69]">
             {Object.entries(scripts).map(([k, v]) => (
@@ -211,7 +211,7 @@ function LanguageDisplay({ data }: { data: any }) {
 
       {d.quick_learning_tips?.length > 0 && (
         <Card className="paper-card-soft rounded-2xl">
-          <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48]">Quick Learning Tips</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Quick Learning Tips</CardTitle></CardHeader>
           <CardContent>
             <ul className="space-y-2">
               {d.quick_learning_tips.map((tip: string, i: number) => (

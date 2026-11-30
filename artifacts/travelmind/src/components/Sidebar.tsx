@@ -101,7 +101,7 @@ export function Sidebar() {
           </div>
           {tripForm && (
             <div className="mt-3.5 px-3 py-2.5 rounded-xl bg-[#FFEBAF] text-[#163E48] border border-[#163E48] shadow-[2px_2px_0_#4C9DB0] -rotate-[0.6deg] space-y-0.5">
-              <div className="font-display font-bold text-sm truncate">
+              <div className="font-display font-bold text-sm truncate dashboard-trip-title">
                 {tripForm.city}, {tripForm.country}
               </div>
               {tripId && (

@@ -57,7 +57,7 @@ function DisruptionDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Disruption Hotspots</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Disruption Hotspots</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {d.disruption_hotspots.map((h: any, i: number) => (
@@ -86,7 +86,7 @@ function DisruptionDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Zap className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-sm font-bold text-[#163E48]">Power</CardTitle>
+              <CardTitle className="font-display text-sm font-bold text-[#163E48] dashboard-subheading">Power</CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-1.5">
               {d.power_situation.outage_frequency && <p>Outages: <StatusBadge value={d.power_situation.outage_frequency} /></p>}
@@ -100,7 +100,7 @@ function DisruptionDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Bus className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-sm font-bold text-[#163E48]">Transport</CardTitle>
+              <CardTitle className="font-display text-sm font-bold text-[#163E48] dashboard-subheading">Transport</CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-1.5">
               {d.transport_situation.local_transport_reliability && (
@@ -120,7 +120,7 @@ function DisruptionDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Wifi className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-sm font-bold text-[#163E48]">Connectivity</CardTitle>
+              <CardTitle className="font-display text-sm font-bold text-[#163E48] dashboard-subheading">Connectivity</CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-1.5">
               {d.connectivity_situation.mobile_network_risk && (
@@ -139,7 +139,7 @@ function DisruptionDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Scam Alerts</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Scam Alerts</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {d.scam_alerts.map((s: any, i: number) => (
@@ -157,7 +157,7 @@ function DisruptionDisplay({ data }: { data: any }) {
         <Card className="border-[1.5px] border-[#4C9DB0] bg-[#4C9DB0]/15 rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <ThumbsUp className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Good News</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Good News</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-1.5">
@@ -176,7 +176,7 @@ function DisruptionDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Lightbulb className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Backup Plans</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Backup Plans</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">

@@ -31,7 +31,7 @@ function CuisineDisplay({ data }: { data: any }) {
       {d.destination && (
         <div className="flex items-center gap-2.5 flex-wrap">
           <MapPin className="w-4 h-4 text-[#1F4F5B]" />
-          <span className="font-display font-bold text-lg text-[#163E48]">{d.destination}</span>
+          <span className="font-display font-bold text-lg text-[#163E48] dashboard-subheading">{d.destination}</span>
           {d.currency_used && <Badge variant="outline" className="text-xs border-[#1F4F5B]/45 bg-[#FFF8E0]">{d.currency_used}</Badge>}
           {d.overall_food_rating && (
             <Badge className="text-xs capitalize bg-[#4C9DB0] text-[#163E48] border border-[#1F4F5B]">
@@ -60,7 +60,7 @@ function CuisineDisplay({ data }: { data: any }) {
       <div className="grid sm:grid-cols-2 gap-4">
         {overview.eating_customs && (
           <Card className="paper-card-soft rounded-2xl">
-            <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48]">Eating Customs</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Eating Customs</CardTitle></CardHeader>
             <CardContent className="text-sm text-[#2A5C69] space-y-2">
               <p>{overview.eating_customs}</p>
               {overview.tipping_at_restaurants && (
@@ -71,7 +71,7 @@ function CuisineDisplay({ data }: { data: any }) {
         )}
         {overview.meal_timings && (
           <Card className="paper-card-soft rounded-2xl">
-            <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48]">Meal Timings</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Meal Timings</CardTitle></CardHeader>
             <CardContent className="text-sm space-y-1.5">
               {Object.entries(overview.meal_timings).map(([meal, time]) => (
                 <div key={meal} className="flex justify-between border-b border-[#4C9DB0]/35 pb-1 last:border-0">
@@ -89,7 +89,7 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Star className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Must-Try Dishes</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Must-Try Dishes</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {dishes.map((dish: any, i: number) => (
@@ -132,7 +132,7 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Utensils className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Recommended Restaurants</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Recommended Restaurants</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {restaurants.map((r: any, i: number) => (
@@ -170,7 +170,7 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <MapPin className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Street Food Guide</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Street Food Guide</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5 text-sm">
             {street.best_areas?.length > 0 && (
@@ -211,7 +211,7 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <ShoppingBag className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Food Markets</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Food Markets</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {markets.map((m: any, i: number) => (
@@ -235,7 +235,7 @@ function CuisineDisplay({ data }: { data: any }) {
       {/* Weather Dining Impact */}
       {Object.keys(weatherDining).length > 0 && (
         <Card className="border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/15 rounded-2xl">
-          <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48]">Weather & Dining</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Weather & Dining</CardTitle></CardHeader>
           <CardContent className="text-sm space-y-1.5">
             {weatherDining.note && <p className="text-[#2A5C69]">{weatherDining.note}</p>}
             {weatherDining.street_food_warning && <p className="text-[#1F4F5B] font-medium text-xs">{weatherDining.street_food_warning}</p>}
@@ -250,7 +250,7 @@ function CuisineDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Leaf className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Dietary Accommodation</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Dietary Accommodation</CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-1.5">
               {dietary.vegetarian_friendly !== undefined && (
@@ -270,7 +270,7 @@ function CuisineDisplay({ data }: { data: any }) {
           <Card className="paper-card-soft rounded-2xl">
             <CardHeader className="pb-2 flex-row items-center gap-2">
               <Droplets className="w-4 h-4 text-[#4C9DB0]" />
-              <CardTitle className="font-display text-base font-bold text-[#163E48]">Local Drinks</CardTitle>
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Local Drinks</CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-2">
               {drinks.water_safety && (
@@ -313,7 +313,7 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="border-[1.5px] border-[#1F4F5B] bg-[#4C9DB0]/15 rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#1F4F5B]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Tourist Trap Foods</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Tourist Trap Foods</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {traps.map((t: any, i: number) => (
@@ -330,7 +330,7 @@ function CuisineDisplay({ data }: { data: any }) {
       {/* Budget Meal Plan */}
       {Object.keys(budget).length > 0 && (
         <Card className="paper-card-soft rounded-2xl bg-[#FFF3CC]">
-          <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48]">Budget Meal Plan</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Budget Meal Plan</CardTitle></CardHeader>
           <CardContent className="text-sm space-y-2">
             {budget.breakfast_options?.length > 0 && (
               <p><span className="font-semibold text-[#163E48]">Breakfast:</span> {budget.breakfast_options.join(" / ")}</p>
@@ -360,7 +360,7 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <Coffee className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48]">Food Experiences</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Food Experiences</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {experiences.map((e: any, i: number) => (
