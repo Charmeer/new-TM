@@ -868,6 +868,17 @@
   position: absolute;
   width: calc(var(--u) * var(--w));
   pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sh-track[data-intro-pending="true"] .sh-sticker {
+  opacity: 0;
+}
+
+.sh-sticker-y,
+.sh-sticker-rot,
+.sh-sticker-pop {
+  width: 100%;
   will-change: transform;
 }
 
@@ -922,6 +933,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sh-track { height: auto; }
+  .sh-track[data-intro-pending="true"] .sh-sticker {
+    opacity: 1 !important;
+  }
+  .sh-intro { display: none !important; }
+  .sh-content {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
   .sh-sticker-scroll {
     transform: none !important;
     will-change: auto;

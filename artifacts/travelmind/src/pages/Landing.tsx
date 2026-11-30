@@ -14,14 +14,12 @@ import { Plane } from "lucide-react";
 const CONTACT_EMAIL = "hello@example.com";
 
 import { ScrapbookHeroTransition } from "@/components/ScrapbookHeroTransition";
-import { ScrollIntroFlythrough } from "@/components/ScrollIntroFlythrough";
 import { HandDrawnUnderline, RubberPostmark } from "@/components/ScrapbookElements";
 
 export default function Landing() {
   const [, setLocation] = useLocation();
   const { user, logout } = useAuth();
   const pageRef = useRef<HTMLDivElement | null>(null);
-  const homeRevealRef = useRef<HTMLDivElement | null>(null);
   useScrapbookMotion(pageRef);
 
   const scrollToSection = (id: string) => {
@@ -44,10 +42,10 @@ export default function Landing() {
         }}
       />
 
-      {/* ADDITIVE: SCROLL-DRIVEN 3D INTRO ANIMATION (ACTS 1–6) */}
-      <ScrollIntroFlythrough
-        revealTargetRef={homeRevealRef}
-        quote={
+      {/* SCRAPBOOK HERO WITH INWARD STICKER INTRO */}
+      <ScrapbookHeroTransition
+        id="home"
+        intro={
           <div className="max-w-2xl mx-auto px-6 text-center">
             <blockquote className="font-display uppercase text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.95] tracking-wide text-[#163E48] text-balance">
               Every journey starts in the{" "}
@@ -58,11 +56,7 @@ export default function Landing() {
             </p>
           </div>
         }
-      />
-
-      <div ref={homeRevealRef} className="intro-home-reveal">
-      {/* SCROLL-SCRUBBED SCRAPBOOK HERO */}
-      <ScrapbookHeroTransition id="home">
+      >
         {/* Center Hero Copy */}
         <div className="relative max-w-3xl mx-auto text-center flex flex-col items-center">
           <RubberPostmark
@@ -203,7 +197,6 @@ export default function Landing() {
           }
         }}
       />
-      </div>
     </div>
   );
 }

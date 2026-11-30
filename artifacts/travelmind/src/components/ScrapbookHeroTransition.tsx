@@ -1,24 +1,131 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { CustomEase } from "gsap/CustomEase";
 import { STICKERS, type StickerConfig } from "./stickerConfig";
 
-gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== "undefined") {
+  try {
+    gsap.registerPlugin(CustomEase);
+    if (!gsap.parseEase("stickerOvershoot")) {
+      CustomEase.create("stickerOvershoot", "0.34, 1.56, 0.64, 1");
+    }
+  } catch {
+    // Fallback handled below via back.out
+  }
+}
 
 type Props = {
   id?: string;
-  /** Opening headline shown before scrolling (fades out). Omit when handled by an intro section above. */
+  /** Opening headline shown before cross-fading to the hero. */
   intro?: ReactNode;
-  /** Main hero copy + CTAs (fades in) */
+  /** Main hero copy + CTAs (fades in after stickers land) */
   children: ReactNode;
 };
 
 const byId = Object.fromEntries(STICKERS.map((s) => [s.id, s])) as Record<string, StickerConfig>;
 
 const MAX_SCROLL_OFFSET_PX = 22;
+const INITIAL_BEAT_SEC = 0.3;
+const MAX_STAGGER_SEC = 1.0;
+const MIN_FLIGHT_SEC = 1.0;
+const MAX_FLIGHT_SEC = 1.4;
+const POST_LAND_SETTLE_SEC = 0.35;
+const QUOTE_FADEOUT_SEC = 0.55;
+const HERO_FADEIN_SEC = 0.6;
 
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
+}
+
+function setIntroState(done: boolean) {
+  if (typeof window === "undefined") return;
+  const next = done ? "done" : "playing";
+  if (document.documentElement.dataset.intro !== next) {
+    document.documentElement.dataset.intro = next;
+    window.dispatchEvent(
+      new CustomEvent("travelmind:intro-change", { detail: { done } }),
+    );
+  }
+}
+
+function isReducedMotionSet(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function shuffledStratifiedDelays(count: number, maxDelaySec: number): number[] {
+  if (count <= 0) return [];
+  const delays = Array.from({ length: count }, (_, i) => {
+    const bucketStart = i / count;
+    const bucketSpan = 1 / count;
+    return (bucketStart + Math.random() * bucketSpan) * maxDelaySec;
+  });
+  for (let i = delays.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = delays[i];
+    delays[i] = delays[j];
+    delays[j] = tmp;
+  }
+  return delays;
+}
+
+function computeOffscreenStart(
+  el: HTMLElement,
+  c: StickerConfig,
+  stageWidth: number,
+  stageHeight: number,
+): { startX: number; startY: number; primaryAxis: "x" | "y" } {
+  const sw = el.offsetWidth || (c.w / 100) * stageWidth;
+  const sh = el.offsetHeight || sw;
+  const cx = el.offsetLeft + sw / 2;
+  const cy = el.offsetTop + sh / 2;
+
+  const normLeft = cx / stageWidth;
+  const normRight = (stageWidth - cx) / stageWidth;
+  const normTop = cy / stageHeight;
+  const normBottom = (stageHeight - cy) / stageHeight;
+  const minNorm = Math.min(normLeft, normRight, normTop, normBottom);
+
+  // Start outside nearest viewport edge + random 10–30% viewport offset
+  const marginFactor = 0.1 + Math.random() * 0.2;
+  const rotPad = Math.hypot(sw, sh) * 0.6;
+  const crossRatio = 0.08 + Math.random() * 0.14;
+
+  // Keep lateral/vertical entry on the sticker's own side so nothing crosses center
+  const sideX = clamp((cx - stageWidth / 2) / (stageWidth / 2), -1, 1);
+  const sideY = clamp((cy - stageHeight / 2) / (stageHeight / 2), -1, 1);
+
+  if (minNorm === normLeft) {
+    return {
+      startX: -(el.offsetLeft + sw + rotPad + marginFactor * stageWidth),
+      startY: sideY * crossRatio * stageHeight,
+      primaryAxis: "x",
+    };
+  }
+  if (minNorm === normRight) {
+    return {
+      startX: stageWidth - el.offsetLeft + rotPad + marginFactor * stageWidth,
+      startY: sideY * crossRatio * stageHeight,
+      primaryAxis: "x",
+    };
+  }
+  if (minNorm === normTop) {
+    return {
+      startX: sideX * crossRatio * stageWidth,
+      startY: -(el.offsetTop + sh + rotPad + marginFactor * stageHeight),
+      primaryAxis: "y",
+    };
+  }
+  return {
+    startX: sideX * crossRatio * stageWidth,
+    startY:
+      stageHeight -
+      el.offsetTop +
+      (el.offsetHeight === 0 ? sw : 0) +
+      rotPad +
+      marginFactor * stageHeight,
+    primaryAxis: "y",
+  };
 }
 
 export function ScrapbookHeroTransition({ id = "home", intro, children }: Props) {
@@ -26,7 +133,9 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
   const stageRef = useRef<HTMLDivElement | null>(null);
   const introRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const initialHasIntroRef = useRef<boolean>(Boolean(intro));
 
+  // Run once on mount with [] so parent re-renders (e.g. AuthContext resolving) never interrupt the intro.
   useLayoutEffect(() => {
     const track = trackRef.current;
     const stage = stageRef.current;
@@ -36,109 +145,244 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
 
     const els = gsap.utils.toArray<HTMLElement>(stage.querySelectorAll("[data-sticker]"));
 
-    if (!intro || !introEl) {
+    const setFinalRestingState = () => {
+      track.removeAttribute("data-intro-pending");
+      if (introEl) {
+        gsap.set(introEl, { autoAlpha: 0, y: 0 });
+      }
       gsap.set(content, { autoAlpha: 1, y: 0 });
       els.forEach((el) => {
-        const c = byId[el.dataset.sticker!];
-        gsap.set(el, { x: 0, y: 0, rotation: c.rotate, scale: c.scale ?? 1 });
+        const stickerId = el.dataset.sticker!;
+        const c = byId[stickerId];
+        const yEl = el.querySelector<HTMLElement>(`[data-sticker-y="${stickerId}"]`);
+        const rotEl = el.querySelector<HTMLElement>(`[data-sticker-rot="${stickerId}"]`);
+        const popEl = el.querySelector<HTMLElement>(`[data-sticker-pop="${stickerId}"]`);
+
+        gsap.set(el, { x: 0, opacity: 1 });
+        if (yEl) gsap.set(yEl, { y: 0 });
+        if (rotEl) gsap.set(rotEl, { rotation: c.rotate });
+        if (popEl) gsap.set(popEl, { scale: c.scale ?? 1 });
       });
+      setIntroState(true);
+    };
+
+    if (!initialHasIntroRef.current || !introEl || isReducedMotionSet()) {
+      setFinalRestingState();
       return;
     }
 
-    const mm = gsap.matchMedia();
+    setIntroState(false);
 
-    // Reduced motion: skip the scrub, show the final docked state.
-    mm.add("(prefers-reduced-motion: reduce)", () => {
-      gsap.set(introEl, { autoAlpha: 0 });
-      gsap.set(content, { autoAlpha: 1, y: 0 });
-      els.forEach((el) => {
-        const c = byId[el.dataset.sticker!];
-        gsap.set(el, { x: 0, y: 0, rotation: c.rotate, scale: c.scale ?? 1 });
-      });
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    let scrollLocked = true;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    const unlockScroll = () => {
+      if (!scrollLocked) return;
+      scrollLocked = false;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+
+    const stageWidth = stage.clientWidth || window.innerWidth || 1280;
+    const stageHeight = stage.clientHeight || window.innerHeight || 800;
+
+    // Only stagger stickers visible at the active responsive breakpoint
+    const visibleEls = els.filter((el) => window.getComputedStyle(el).display !== "none");
+    const delays = shuffledStratifiedDelays(visibleEls.length, MAX_STAGGER_SEC);
+    const scaleEase = gsap.parseEase("stickerOvershoot") ? "stickerOvershoot" : "back.out(1.7)";
+
+    // Initial Frame 0 state: headline visible, hero hidden, all stickers off-screen at opacity 0
+    gsap.set(introEl, { autoAlpha: 1, y: 0 });
+    gsap.set(content, { autoAlpha: 0, y: 18 });
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        unlockScroll();
+        setIntroState(true);
+      },
     });
 
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: track,
-          start: "top top",
-          end: "bottom bottom", // sticky stage is "pinned" for the track's extra 200vh
-          scrub: 0.6, // set to `true` for strictly 1:1 with no smoothing
-          invalidateOnRefresh: true, // recompute start offsets on resize
+    let maxLandedTime = INITIAL_BEAT_SEC;
+
+    visibleEls.forEach((el, idx) => {
+      const stickerId = el.dataset.sticker!;
+      const c = byId[stickerId];
+      const yEl = el.querySelector<HTMLElement>(`[data-sticker-y="${stickerId}"]`);
+      const rotEl = el.querySelector<HTMLElement>(`[data-sticker-rot="${stickerId}"]`);
+      const popEl = el.querySelector<HTMLElement>(`[data-sticker-pop="${stickerId}"]`);
+
+      const { startX, startY, primaryAxis } = computeOffscreenStart(
+        el,
+        c,
+        stageWidth,
+        stageHeight,
+      );
+
+      const rotSign = Math.random() < 0.5 ? -1 : 1;
+      const rotDelta = rotSign * (40 + Math.random() * 140);
+      const startRotation = c.rotate + rotDelta;
+      const targetScale = c.scale ?? 1;
+
+      const startAt = INITIAL_BEAT_SEC + delays[idx];
+      const flightDur = MIN_FLIGHT_SEC + Math.random() * (MAX_FLIGHT_SEC - MIN_FLIGHT_SEC);
+      const fadeDur = flightDur * 0.18;
+
+      if (startAt + flightDur > maxLandedTime) {
+        maxLandedTime = startAt + flightDur;
+      }
+
+      // Set exact off-screen starting state synchronously in JS before first paint
+      gsap.set(el, { x: startX, opacity: 0 });
+      if (yEl) gsap.set(yEl, { y: startY });
+      if (rotEl) gsap.set(rotEl, { rotation: startRotation });
+      if (popEl) gsap.set(popEl, { scale: 0.6 });
+
+      // Separate wrappers give curved trajectory (power3 vs power2), smooth fade-in, rotation settle, and overshoot bounce with zero tween conflicts
+      tl.fromTo(
+        el,
+        { x: startX },
+        {
+          x: 0,
+          duration: flightDur,
+          ease: primaryAxis === "x" ? "power3.out" : "power2.out",
+          immediateRender: false,
         },
-      });
-
-      // Intro headline out
-      tl.fromTo(
-        introEl,
-        { autoAlpha: 1, y: 0, scale: 1 },
-        { autoAlpha: 0, y: -40, scale: 0.94, duration: 0.22 },
-        0,
+        startAt,
       );
-
-      // Stickers: burst from center, decelerate, stick at their docked spots
-      els.forEach((el, i) => {
-        const c = byId[el.dataset.sticker!];
-        const fromX = () =>
-          stage.clientWidth / 2 -
-          (el.offsetLeft + el.offsetWidth / 2) +
-          (c.start.x / 100) * stage.clientWidth;
-        const fromY = () =>
-          stage.clientHeight / 2 -
-          (el.offsetTop + el.offsetHeight / 2) +
-          (c.start.y / 100) * stage.clientHeight;
-
+      tl.fromTo(
+        el,
+        { opacity: 0 },
+        {
+          opacity: 1,
+          duration: fadeDur,
+          ease: "power1.out",
+          immediateRender: false,
+        },
+        startAt,
+      );
+      if (yEl) {
         tl.fromTo(
-          el,
-          { x: fromX, y: fromY, rotation: c.start.rotate, scale: c.start.scale },
+          yEl,
+          { y: startY },
           {
-            x: 0,
             y: 0,
-            rotation: c.rotate,
-            scale: c.scale ?? 1,
-            ease: "power3.out",
-            duration: 0.6,
+            duration: flightDur,
+            ease: primaryAxis === "y" ? "power3.out" : "power2.out",
+            immediateRender: false,
           },
-          0.04 + i * 0.012,
+          startAt,
         );
-      });
-
-      // Main hero copy in
-      tl.fromTo(
-        content,
-        { autoAlpha: 0, y: 40 },
-        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" },
-        0.5,
-      );
-
-      // Hold the finished collage for the last 17% of the pinned scroll
-      tl.to({}, { duration: 0 }, 1);
-
-      // Offsets depend on image heights, so re-measure once all images are ready
-      let pending = els.length;
-      const done = () => {
-        if (--pending === 0) ScrollTrigger.refresh();
-      };
-      const cleanups: Array<() => void> = [];
-      els.forEach((el) => {
-        const img = el.querySelector("img");
-        if (!img || img.complete) return done();
-        img.addEventListener("load", done, { once: true });
-        img.addEventListener("error", done, { once: true });
-        cleanups.push(() => {
-          img.removeEventListener("load", done);
-          img.removeEventListener("error", done);
-        });
-      });
-      return () => cleanups.forEach((fn) => fn());
+      }
+      if (rotEl) {
+        tl.fromTo(
+          rotEl,
+          { rotation: startRotation },
+          {
+            rotation: c.rotate,
+            duration: flightDur,
+            ease: "power3.out",
+            immediateRender: false,
+          },
+          startAt,
+        );
+      }
+      if (popEl) {
+        tl.fromTo(
+          popEl,
+          { scale: 0.6 },
+          {
+            scale: targetScale,
+            duration: flightDur,
+            ease: scaleEase,
+            immediateRender: false,
+          },
+          startAt,
+        );
+      }
     });
 
-    return () => mm.revert();
-  }, [intro]);
+    // Hidden-breakpoint stickers stay parked cleanly in resting coordinates
+    els.forEach((el) => {
+      if (!visibleEls.includes(el)) {
+        const stickerId = el.dataset.sticker!;
+        const c = byId[stickerId];
+        const yEl = el.querySelector<HTMLElement>(`[data-sticker-y="${stickerId}"]`);
+        const rotEl = el.querySelector<HTMLElement>(`[data-sticker-rot="${stickerId}"]`);
+        const popEl = el.querySelector<HTMLElement>(`[data-sticker-pop="${stickerId}"]`);
+
+        gsap.set(el, { x: 0, opacity: 1 });
+        if (yEl) gsap.set(yEl, { y: 0 });
+        if (rotEl) gsap.set(rotEl, { rotation: c.rotate });
+        if (popEl) gsap.set(popEl, { scale: c.scale ?? 1 });
+      }
+    });
+
+    // GSAP now owns every sticker's opacity: 0 and offscreen transform, so lift the pre-paint guard
+    track.removeAttribute("data-intro-pending");
+
+    // Wait until every sticker has landed, then cross-fade headline to the hero (~3.2s -> ~4.05-4.3s total)
+    const crossFadeAt = Math.max(3.2, maxLandedTime + POST_LAND_SETTLE_SEC);
+    const heroEnterAt = crossFadeAt + 0.25;
+
+    tl.to(
+      introEl,
+      {
+        autoAlpha: 0,
+        y: -14,
+        duration: QUOTE_FADEOUT_SEC,
+        ease: "power2.inOut",
+      },
+      crossFadeAt,
+    );
+
+    tl.call(
+      () => {
+        unlockScroll();
+        setIntroState(true);
+      },
+      undefined,
+      heroEnterAt,
+    );
+
+    tl.to(
+      content,
+      {
+        autoAlpha: 1,
+        y: 0,
+        duration: HERO_FADEIN_SEC,
+        ease: "power2.out",
+      },
+      heroEnterAt,
+    );
+
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        tl.kill();
+        unlockScroll();
+        setFinalRestingState();
+      }
+    };
+
+    if (typeof reducedMotionQuery.addEventListener === "function") {
+      reducedMotionQuery.addEventListener("change", handleMotionChange);
+    }
+
+    return () => {
+      if (typeof reducedMotionQuery.removeEventListener === "function") {
+        reducedMotionQuery.removeEventListener("change", handleMotionChange);
+      }
+      tl.kill();
+      unlockScroll();
+      setIntroState(true);
+    };
+  }, []);
 
   // Single passive scroll listener + single rAF lerp loop + IntersectionObserver pause
-  // Drives ONLY `--sh-scroll-offset` on the middle `.sh-sticker-scroll` wrappers.
+  // Drives ONLY `--sh-scroll-offset` on the `.sh-sticker-scroll` wrappers.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const track = trackRef.current;
@@ -178,10 +422,8 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
       lastFrameTime = now;
       const frameScale = dt / 16.667;
 
-      // Smoothly decay velocity impulse back toward exact resting 0
       targetOffset *= Math.pow(0.84, frameScale);
 
-      // Smooth lerp easing (~0.10 per 60fps frame)
       const alpha = 1 - Math.pow(1 - 0.1, frameScale);
       currentOffset += (targetOffset - currentOffset) * alpha;
 
@@ -201,7 +443,6 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
 
       if (isReduced || !isInView || dy === 0) return;
 
-      // Velocity-proportional vertical nudge reversed with scroll direction, capped at ±22px
       targetOffset = clamp(targetOffset - dy * 0.34, -MAX_SCROLL_OFFSET_PX, MAX_SCROLL_OFFSET_PX);
 
       if (!rafId) {
@@ -263,11 +504,12 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
       ref={trackRef}
       id={id}
       data-inview="true"
+      data-has-intro={initialHasIntroRef.current ? "true" : "false"}
+      data-intro-pending={initialHasIntroRef.current ? "true" : undefined}
       className="sh-track"
-      style={!intro ? { height: "auto" } : undefined}
+      style={{ height: "auto" }}
     >
       <div ref={stageRef} className="sh-stage">
-        {/* Three nested layers per sticker so fixed rotation, scroll nudge, and idle float never conflict */}
         {STICKERS.map((s) => (
           <div
             key={s.id}
@@ -277,25 +519,32 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
             className="sh-sticker"
             style={{ ...s.pos, "--w": s.w, zIndex: s.z } as CSSProperties}
           >
-            <div
-              className="sh-sticker-scroll"
-              style={{ "--depth": s.depth } as CSSProperties}
-            >
-              <img
-                src={s.src}
-                alt=""
-                draggable={false}
-                decoding="async"
-                className="sh-sticker-img"
-                style={
-                  {
-                    "--float-y": `${s.floatY}px`,
-                    "--float-rot": `${s.floatRot}deg`,
-                    "--float-dur": `${s.floatDur}s`,
-                    "--float-delay": `${s.floatDelay}s`,
-                  } as CSSProperties
-                }
-              />
+            <div className="sh-sticker-y" data-sticker-y={s.id}>
+              <div className="sh-sticker-rot" data-sticker-rot={s.id}>
+                <div className="sh-sticker-pop" data-sticker-pop={s.id}>
+                  <div
+                    className="sh-sticker-scroll"
+                    style={{ "--depth": s.depth } as CSSProperties}
+                  >
+                    <img
+                      src={s.src}
+                      alt=""
+                      loading="eager"
+                      draggable={false}
+                      decoding="async"
+                      className="sh-sticker-img"
+                      style={
+                        {
+                          "--float-y": `${s.floatY}px`,
+                          "--float-rot": `${s.floatRot}deg`,
+                          "--float-dur": `${s.floatDur}s`,
+                          "--float-delay": `${s.floatDelay}s`,
+                        } as CSSProperties
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         ))}
@@ -311,7 +560,7 @@ export function ScrapbookHeroTransition({ id = "home", intro, children }: Props)
         <div
           ref={contentRef}
           className="sh-layer sh-content"
-          style={intro ? { opacity: 0, visibility: "hidden" } : undefined}
+          style={initialHasIntroRef.current ? { opacity: 0, visibility: "hidden" } : undefined}
         >
           {children}
         </div>

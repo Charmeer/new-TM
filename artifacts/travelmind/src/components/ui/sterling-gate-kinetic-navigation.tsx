@@ -41,7 +41,9 @@ function computeIntroDoneFromDom(): boolean {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
   if (document.documentElement.dataset.intro === "done") return true;
   if (document.documentElement.dataset.intro === "playing") return false;
-  const trackEl = document.querySelector<HTMLElement>(".scroll-intro-track");
+  const trackEl = document.querySelector<HTMLElement>(
+    ".scroll-intro-track, .sh-track[data-has-intro='true']",
+  );
   if (!trackEl) return true;
   return false;
 }
