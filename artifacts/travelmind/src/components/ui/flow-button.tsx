@@ -1,5 +1,3 @@
-'use client';
-
 import type { ButtonHTMLAttributes } from "react";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
