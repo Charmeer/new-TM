@@ -173,7 +173,9 @@ const CSS =
   `.jsc-print img{display:block;width:100%;height:auto;max-width:none;aspect-ratio:4/5;object-fit:cover}` +
   `.jsc-print figcaption{font-family:${FONT_NOTE};font-weight:700;color:#163E48;text-align:center;font-size:calc(var(--jsc-w) * .026);line-height:1.1;padding:.35em 0 .45em}` +
   `.jsc-print[data-tape]{padding:0;background:none}` +
-  `.jsc-print[data-tape]::before{content:'';position:absolute;left:50%;top:-7%;width:44%;height:11%;min-height:11px;max-height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(76,157,176,.55);box-shadow:0 1px 2px rgba(22,62,72,.14);z-index:2;pointer-events:none}` +
+  `.jsc-print[data-tape]::before{content:'';position:absolute;left:50%;top:-8%;width:50%;height:16%;min-height:16px;max-height:28px;transform:translateX(-50%) rotate(-3deg);background:url('/assets/aistudio/Torn_Blue_Starry_Washi_Tape-1_3857b42a.png') center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(22,62,72,.2));z-index:2;pointer-events:none}` +
+  `.jsc-print[data-tape]:nth-of-type(2n)::before{background-image:url('/assets/aistudio/washi_green_leaves_3x_7453ba02.png');transform:translateX(-50%) rotate(2deg)}` +
+  `.jsc-print[data-tape]:nth-of-type(3n)::before{background-image:url('/assets/aistudio/washi_floral_rosehip_3x_6f022dfb.png');transform:translateX(-50%) rotate(-2deg)}` +
   `.jsc-print[data-tape] figcaption{position:absolute;left:0;right:0;bottom:-1.25em;color:#163E48}` +
   `.jsc-print[data-cutout]{padding:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 .3em .65em rgba(22,62,72,.18))}` +
   `.jsc-print[data-cutout] img{aspect-ratio:auto;object-fit:contain;width:100%;height:auto}` +

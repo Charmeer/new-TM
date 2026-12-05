@@ -5,7 +5,6 @@ import {
   type StickerVariant,
 } from "@/components/ScrapbookStickers";
 import {
-  HandDrawnUnderline,
   PaperclipPin,
   RubberPostmark,
   TapedPolaroid,
@@ -19,12 +18,8 @@ interface StatementWord {
 
 function ScrollRevealStatement({
   words,
-  kicker,
-  kickerColor = "text-[#1F4F5B]",
 }: {
   words: StatementWord[];
-  kicker: string;
-  kickerColor?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState(0);
@@ -70,12 +65,6 @@ function ScrollRevealStatement({
 
   return (
     <div ref={containerRef}>
-      <div className="inline-flex flex-col mb-5">
-        <p className={`font-note text-sm tracking-wide font-bold ${kickerColor}`}>
-          {kicker}
-        </p>
-        <HandDrawnUnderline className="w-28 h-2.5 mt-0.5 opacity-75" />
-      </div>
       <p className="font-display uppercase text-[clamp(2.1rem,4.6vw,3.9rem)] leading-[0.98] tracking-wide">
         {words.map((word, idx) => {
           const threshold = idx / Math.max(1, total - 1);
@@ -256,11 +245,7 @@ export function EditorialTravelSections() {
       >
         <div className="max-w-5xl mx-auto grid lg:grid-cols-12 items-center gap-10 lg:gap-12">
           <div className="lg:col-span-8">
-            <ScrollRevealStatement
-              kicker="Entry 01 · Travel Philosophy"
-              kickerColor="text-[#1F4F5B]"
-              words={STATEMENT_ONE_WORDS}
-            />
+            <ScrollRevealStatement words={STATEMENT_ONE_WORDS} />
           </div>
 
           <div className="lg:col-span-4 relative flex justify-center lg:justify-end">
@@ -294,9 +279,6 @@ export function EditorialTravelSections() {
             className="diary-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4"
           >
             <div className="space-y-2">
-              <span className="font-note text-sm font-bold text-[#1F4F5B]">
-                Inside the Scrapbook
-              </span>
               <h2 className="font-display uppercase text-3xl sm:text-5xl tracking-wide text-[#163E48] leading-[0.98]">
                 From Scattered Scraps{" "}
                 <span className="text-[#4C9DB0]">to Sorted</span>
@@ -361,9 +343,6 @@ export function EditorialTravelSections() {
             data-revealed={agentsSection.revealed}
             className="diary-reveal text-center max-w-2xl mx-auto space-y-3"
           >
-            <span className="font-note text-sm text-[#1F4F5B] font-bold">
-              Specialized Intelligence · Index Cards
-            </span>
             <h2 className="font-display uppercase text-4xl sm:text-6xl tracking-wide text-[#163E48] leading-[0.96]">
               TravelMind Offers{" "}
               <span className="font-display inline-block text-[#4C9DB0]">
@@ -440,11 +419,7 @@ export function EditorialTravelSections() {
           </div>
 
           <div className="lg:col-span-8 order-1 lg:order-2">
-            <ScrollRevealStatement
-              kicker="Entry 02 · Architecture of Rest"
-              kickerColor="text-[#1F4F5B]"
-              words={STATEMENT_TWO_WORDS}
-            />
+            <ScrollRevealStatement words={STATEMENT_TWO_WORDS} />
           </div>
         </div>
       </section>

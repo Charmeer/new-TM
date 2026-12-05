@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 
@@ -28,6 +28,7 @@ function getMenuItems(isLoggedIn: boolean): MenuItemConfig[] {
   return [
     { label: "Home", href: "/" },
     { label: "How it works", href: "#how-it-works" },
+    { label: "Community", href: "/community" },
     isLoggedIn
       ? { label: "Log out", href: "#logout", action: "logout" }
       : { label: "Log in / Sign up", href: "/auth" },
@@ -54,6 +55,8 @@ export interface KineticNavbarProps {
   onNavigate?: (href: string) => void;
   /** Set true on Landing where Scene 0 ScrollIntroFlythrough controls navbar reveal */
   hasIntro?: boolean;
+  /** Optional control rendered inline to the left of the Menu button on the exact same baseline */
+  leadingAction?: ReactNode;
 }
 
 export function Component({
@@ -61,6 +64,7 @@ export function Component({
   onLogout,
   onNavigate,
   hasIntro = false,
+  leadingAction,
 }: KineticNavbarProps) {
   const menuItems = getMenuItems(Boolean(user));
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -345,15 +349,53 @@ export function Component({
     setIsMenuOpen(false);
   };
 
+  const scrollToHomeSectionAfterNavigate = (sectionId: string, reduced: boolean) => {
+    const attemptScroll = () => {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        return true;
+      }
+      return false;
+    };
+
+    const handleIntroDone = (event: Event) => {
+      const custom = event as CustomEvent<{ done?: boolean }>;
+      if (custom.detail?.done) {
+        window.removeEventListener(INTRO_EVENT, handleIntroDone);
+        window.requestAnimationFrame(() => {
+          attemptScroll();
+        });
+      }
+    };
+
+    window.addEventListener(INTRO_EVENT, handleIntroDone);
+    window.setTimeout(() => {
+      window.removeEventListener(INTRO_EVENT, handleIntroDone);
+    }, 6500);
+
+    window.setTimeout(() => {
+      if (document.documentElement.dataset.intro !== "playing" && attemptScroll()) {
+        window.removeEventListener(INTRO_EVENT, handleIntroDone);
+      }
+    }, 120);
+  };
+
   const navigateOrScroll = (href: string) => {
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (href.startsWith("#")) {
-      const target = document.getElementById(href.slice(1));
+      const sectionId = href.slice(1);
+      const target = document.getElementById(sectionId);
       if (target) {
         target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      } else if (onNavigate) {
+        onNavigate("/");
+        scrollToHomeSectionAfterNavigate(sectionId, reduced);
+      } else {
+        window.location.assign(`/${href}`);
       }
       return;
     }
@@ -362,8 +404,10 @@ export function Component({
       const hero = document.getElementById("home");
       if (hero) {
         hero.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      } else if (onNavigate) {
+        onNavigate("/");
       } else {
-        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        window.location.assign("/");
       }
       return;
     }
@@ -410,7 +454,17 @@ export function Component({
         aria-hidden={!introDone}
         className="kn-navbar-wrap fixed top-4 right-4 sm:top-5 sm:right-6 z-[60] pointer-events-none"
       >
-        <div className="kn-navbar-pill inline-flex items-center justify-end">
+        <div className="kn-navbar-pill inline-flex items-center justify-end gap-2.5">
+          {leadingAction && (
+            <div
+              className={`inline-flex items-center transition-opacity duration-200 ${
+                isMenuOpen ? "opacity-0 pointer-events-none" : "opacity-100 pointer-events-auto"
+              }`}
+              aria-hidden={isMenuOpen}
+            >
+              {leadingAction}
+            </div>
+          )}
           <button
             ref={menuButtonRef}
             type="button"
