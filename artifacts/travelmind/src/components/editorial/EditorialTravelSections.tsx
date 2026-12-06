@@ -4,11 +4,7 @@ import {
   useDiaryReveal,
   type StickerVariant,
 } from "@/components/ScrapbookStickers";
-import {
-  PaperclipPin,
-  RubberPostmark,
-  TapedPolaroid,
-} from "@/components/ScrapbookElements";
+import { PaperclipPin } from "@/components/ScrapbookElements";
 import { CardCarousel } from "@/components/ui/card-carousel";
 
 interface StatementWord {
@@ -238,33 +234,13 @@ export function EditorialTravelSections() {
 
   return (
     <div className="overflow-x-clip">
-      {/* SCROLL-REVEAL STATEMENT #1 + TAPED POLAROID */}
+      {/* SCROLL-REVEAL STATEMENT #1 */}
       <section
         id="philosophy"
         className="scroll-mt-24 px-4 sm:px-8 pt-16 pb-24 sm:pt-20 sm:pb-28 scrapbook-stitch bg-transparent"
       >
-        <div className="max-w-5xl mx-auto grid lg:grid-cols-12 items-center gap-10 lg:gap-12">
-          <div className="lg:col-span-8">
-            <ScrollRevealStatement words={STATEMENT_ONE_WORDS} />
-          </div>
-
-          <div className="lg:col-span-4 relative flex justify-center lg:justify-end">
-            <div className="relative w-64 sm:w-72">
-              <TapedPolaroid
-                src="/assets/aistudio/IMG-20260725-WA0002_47cb7171.jpg"
-                alt="Still alpine lake reflecting sunlit mountain ridges"
-                caption="High altitude calm"
-                dateLabel="Log 01"
-                tapeVariant="teal"
-                rotateClass="rotate-2 hover:rotate-0"
-              />
-              <RubberPostmark
-                topText="MOUNTAIN PASS • 4,270M •"
-                bottomText="CHANDRATAL • LOG 01 •"
-                className="w-32 absolute -bottom-7 -right-6 rotate-[-12deg] opacity-70"
-              />
-            </div>
-          </div>
+        <div className="max-w-5xl mx-auto">
+          <ScrollRevealStatement words={STATEMENT_ONE_WORDS} />
         </div>
       </section>
 
@@ -397,30 +373,10 @@ export function EditorialTravelSections() {
         </div>
       </section>
 
-      {/* SECOND SCROLL-REVEAL STATEMENT + VALLEY POLAROID */}
+      {/* SECOND SCROLL-REVEAL STATEMENT */}
       <section className="px-4 sm:px-8 py-20 sm:py-24 scrapbook-stitch bg-transparent">
-        <div className="max-w-5xl mx-auto grid lg:grid-cols-12 items-center gap-10 lg:gap-12">
-          <div className="lg:col-span-4 order-2 lg:order-1 relative flex justify-center lg:justify-start">
-            <div className="relative w-64 sm:w-72">
-              <TapedPolaroid
-                src="/assets/aistudio/IMG-20260725-WA0005_7c6f82fe.jpg"
-                alt="Braided river winding through a dramatic high-mountain valley"
-                caption="Valley crossings"
-                dateLabel="Log 02"
-                tapeVariant="amber"
-                rotateClass="-rotate-2 hover:rotate-0"
-              />
-              <div className="paper-card relative -mt-4 ml-6 px-4 py-2.5 rounded-lg rotate-1 max-w-[14rem]">
-                <p className="font-note text-xs font-bold text-[#1F4F5B] leading-snug">
-                  &ldquo;Keep the tickets, ditch the guesswork.&rdquo;
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-8 order-1 lg:order-2">
-            <ScrollRevealStatement words={STATEMENT_TWO_WORDS} />
-          </div>
+        <div className="max-w-5xl mx-auto">
+          <ScrollRevealStatement words={STATEMENT_TWO_WORDS} />
         </div>
       </section>
     </div>

@@ -2357,6 +2357,76 @@
   font-family: 'Proxima Nova Condensed', 'Proxima Nova', 'Barlow Condensed', 'Arial Narrow', sans-serif;
 }
 
+/* ===== Community Pages Scoped Body Font Overrides (SF Pro Thin) ===== */
+@font-face {
+  font-family: 'SF Pro Thin';
+  src:
+    local('SF Pro Text Thin'),
+    local('SF Pro Display Thin'),
+    local('SF Pro Thin'),
+    local('SFProText-Thin'),
+    local('SFProDisplay-Thin'),
+    local('.SFNS-Thin');
+  font-weight: 100 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.community-page {
+  --app-font-sans: 'SF Pro Thin', 'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --app-font-serif: var(--app-font-sans);
+  --app-font-mono: var(--app-font-sans);
+  font-family: var(--app-font-sans);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.community-page .font-note,
+.community-page p,
+.community-page li,
+.community-page figcaption,
+.community-page input,
+.community-page textarea,
+.community-page select,
+.community-page label,
+.community-page button:not(.font-display):not(.kn-menu-btn),
+.community-page a:not(.font-display):not(.kn-nav-link) {
+  font-family: var(--app-font-sans);
+  letter-spacing: -0.01em;
+}
+
+.community-page p,
+.community-page .font-note,
+.community-page [role="region"] {
+  font-weight: 200;
+}
+
+.community-page :not(h1):not(h2):not(h3):not(.font-display):not(.kn-menu-btn):not(.kn-nav-link).font-bold,
+.community-page :not(h1):not(h2):not(h3):not(.font-display):not(.kn-menu-btn):not(.kn-nav-link).font-semibold {
+  font-weight: 300;
+}
+
+.community-page p.font-note {
+  font-weight: 200;
+}
+
+.community-page h1,
+.community-page h2,
+.community-page h3,
+.community-page .font-display {
+  font-family: var(--app-font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.community-page .kn-tagline {
+  font-family: 'Shadows Into Light', cursive, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 
 
 

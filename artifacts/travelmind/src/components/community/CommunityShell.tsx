@@ -65,7 +65,7 @@ export function CommunityShell({ children, variant = "wide" }: CommunityShellPro
   );
 
   return (
-    <div className="min-h-screen paper-texture text-[#163E48] overflow-x-clip flex flex-col">
+    <div className="community-page min-h-screen paper-texture text-[#163E48] overflow-x-clip flex flex-col">
       <SterlingGateKineticNavigation
         hasIntro={false}
         user={authUser}
