@@ -14,9 +14,12 @@ __pycache__
 **/__pycache__
 .venv
 venv
-artifacts/travelmind
-artifacts/travelmind-mobile
-artifacts/mockup-sandbox
+artifacts/travelmind/*
+!artifacts/travelmind/package.json
+artifacts/travelmind-mobile/*
+!artifacts/travelmind-mobile/package.json
+artifacts/mockup-sandbox/*
+!artifacts/mockup-sandbox/package.json
 public
 graphify-out
 *.png

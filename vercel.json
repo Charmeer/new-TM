@@ -21,7 +21,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://travelmind-api-production.up.railway.app/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://new-tm-piog.onrender.com/api/:path*" },
     { "source": "/((?!api/|assets/|stickers/|fonts/|editorial/).*)", "destination": "/index.html" }
   ]
 }
