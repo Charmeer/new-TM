@@ -20,24 +20,44 @@ const authRouter: IRouter = Router();
 
 authRouter.use(cookieParser());
 
-// Replace global wildcard CORS on authenticated endpoints with credentialed same-origin reflection
+function getAllowedAuthOrigins(): Set<string> {
+  const raw = process.env.CORS_ALLOWED_ORIGINS || "";
+  return new Set(
+    raw
+      .split(",")
+      .map((item) => item.trim().replace(/\/+$/, ""))
+      .filter(Boolean),
+  );
+}
+
+function isTrustedAuthOrigin(
+  candidate: string | undefined,
+  forwardedHost: string | string[] | undefined,
+  rawHost: string | undefined,
+): boolean {
+  if (!candidate) return false;
+  try {
+    const parsed = new URL(candidate);
+    if (getAllowedAuthOrigins().has(parsed.origin)) {
+      return true;
+    }
+    const hostHeader = Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost;
+    const expectedHost = (hostHeader || rawHost || "").split(",")[0].trim();
+    return Boolean(expectedHost && parsed.host === expectedHost);
+  } catch {
+    return false;
+  }
+}
+
+// Replace global wildcard CORS on authenticated endpoints with credentialed same-origin/allowlisted reflection
 authRouter.use((req: Request, res: Response, next: NextFunction) => {
   res.removeHeader("Access-Control-Allow-Origin");
   const origin = req.headers.origin;
-  const host = (req.headers["x-forwarded-host"] as string | undefined) || req.headers.host;
 
-  if (origin && host) {
-    try {
-      const originHost = new URL(origin).host;
-      const expectedHost = host.split(",")[0].trim();
-      if (originHost === expectedHost) {
-        res.setHeader("Access-Control-Allow-Origin", origin);
-        res.setHeader("Access-Control-Allow-Credentials", "true");
-        res.setHeader("Vary", "Origin");
-      }
-    } catch {
-      // Ignore malformed origin header
-    }
+  if (origin && isTrustedAuthOrigin(origin, req.headers["x-forwarded-host"], req.headers.host)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
   }
 
   res.setHeader("Cache-Control", "no-store");
@@ -55,18 +75,11 @@ authRouter.use((req: Request, res: Response, next: NextFunction) => {
 // Origin / custom-header check on state-changing routes to prevent cross-site CSRF
 function verifyCsrfOrigin(req: Request, res: Response, next: NextFunction): void {
   const origin = req.headers.origin;
-  const host = ((req.headers["x-forwarded-host"] as string | undefined) || req.headers.host || "")
-    .split(",")[0]
-    .trim();
 
   if (origin) {
-    try {
-      if (new URL(origin).host === host) {
-        next();
-        return;
-      }
-    } catch {
-      // Fall through to rejection
+    if (isTrustedAuthOrigin(origin, req.headers["x-forwarded-host"], req.headers.host)) {
+      next();
+      return;
     }
     res.status(403).json({ error: "Cross-origin request rejected." });
     return;
@@ -78,15 +91,9 @@ function verifyCsrfOrigin(req: Request, res: Response, next: NextFunction): void
   }
 
   const referer = req.headers.referer;
-  if (referer && host) {
-    try {
-      if (new URL(referer).host === host) {
-        next();
-        return;
-      }
-    } catch {
-      // Fall through to rejection
-    }
+  if (isTrustedAuthOrigin(referer, req.headers["x-forwarded-host"], req.headers.host)) {
+    next();
+    return;
   }
 
   res.status(403).json({ error: "Origin verification failed." });
