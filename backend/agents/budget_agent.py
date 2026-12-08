@@ -13,12 +13,9 @@ from tools.budget_tool import (
 )
 from tools.weather_tool import fetch_exchange_rate
 from utils.cache import TTL, build_cache_key, get_cache, set_cache
+from utils.gemini_client import get_genai_client
 
 load_dotenv()
-
-client = genai.Client(
-    api_key=os.getenv("GOOGLE_GENERATIVE_API_KEY")
-)
 
 # ─────────────────────────────────────────────
 # PHASE 1 PROMPT — Generate interest questions
@@ -281,7 +278,7 @@ async def get_budget_interest_questions(
     )
 
     try:
-        response = client.models.generate_content(
+        response = get_genai_client().models.generate_content(
             model="models/gemini-2.5-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -479,7 +476,7 @@ async def run_budget_agent(
     last_error = None
     for attempt in range(3):
         try:
-            response = client.models.generate_content(
+            response = get_genai_client().models.generate_content(
                 model="models/gemini-2.5-flash",
                 contents=(
                     f"Create a personalized travel budget plan "

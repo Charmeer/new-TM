@@ -126,6 +126,7 @@ export function CommunityShell({ children, variant = "wide" }: CommunityShellPro
       </header>
 
       <main
+        id="main-content"
         className={
           variant === "wide"
             ? "flex-1 w-full"

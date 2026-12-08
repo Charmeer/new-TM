@@ -183,7 +183,7 @@ export default function Auth() {
       </aside>
 
       {/* RIGHT: the ticket */}
-      <main className="lg:col-span-5 relative z-0 overflow-hidden flex flex-col justify-center px-5 py-6 sm:px-10 lg:h-full lg:min-h-0 lg:py-4 lg:pl-6 lg:pr-10">
+      <main id="main-content" className="lg:col-span-5 relative z-0 overflow-hidden flex flex-col justify-center px-5 py-6 sm:px-10 lg:h-full lg:min-h-0 lg:py-4 lg:pl-6 lg:pr-10">
         <PageFloatingStickers variant="auth" />
         <div className="relative z-10 w-full max-w-[30rem] mx-auto space-y-3.5">
           <Link href="/" className="inline-flex items-center gap-2.5 font-display text-2xl tracking-wide text-[#163E48]">
@@ -297,6 +297,7 @@ export default function Auth() {
                   {formError && (
                     <div
                       role="alert"
+                      aria-live="polite"
                       className="animate-step-enter flex items-start gap-2 px-3 py-2 rounded-xl border-[1.5px] border-[#1F4F5B] bg-[#FFEBAF] shadow-[2px_2px_0_#4C9DB0] text-[#163E48] text-xs font-medium"
                     >
                       <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />

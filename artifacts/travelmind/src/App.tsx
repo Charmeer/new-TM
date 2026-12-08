@@ -12,18 +12,18 @@ import {
 } from "@/lib/communityAuthRedirect";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
-import Onboarding from "@/pages/Onboarding";
-import Auth from "@/pages/Auth";
-import DashboardLayout from "@/pages/Dashboard";
-import DashboardHome from "@/pages/DashboardHome";
-import AgentWeather from "@/pages/AgentWeather";
-import AgentDisruption from "@/pages/AgentDisruption";
-import AgentDriving from "@/pages/AgentDriving";
-import AgentCuisine from "@/pages/AgentCuisine";
-import AgentCulture from "@/pages/AgentCulture";
-import AgentBudget from "@/pages/AgentBudget";
-import AgentLanguage from "@/pages/AgentLanguage";
 
+const Onboarding = lazy(() => import("@/pages/Onboarding"));
+const Auth = lazy(() => import("@/pages/Auth"));
+const DashboardLayout = lazy(() => import("@/pages/Dashboard"));
+const DashboardHome = lazy(() => import("@/pages/DashboardHome"));
+const AgentWeather = lazy(() => import("@/pages/AgentWeather"));
+const AgentDisruption = lazy(() => import("@/pages/AgentDisruption"));
+const AgentDriving = lazy(() => import("@/pages/AgentDriving"));
+const AgentCuisine = lazy(() => import("@/pages/AgentCuisine"));
+const AgentCulture = lazy(() => import("@/pages/AgentCulture"));
+const AgentBudget = lazy(() => import("@/pages/AgentBudget"));
+const AgentLanguage = lazy(() => import("@/pages/AgentLanguage"));
 const CommunityLanding = lazy(() => import("@/pages/CommunityLanding"));
 const CommunityFeed = lazy(() => import("@/pages/CommunityFeed"));
 const CommunityPostDetail = lazy(() => import("@/pages/CommunityPostDetail"));
@@ -103,6 +103,12 @@ function App() {
       <TooltipProvider>
         <AuthProvider>
           <TripProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-lg focus:bg-[#FFEBAF] focus:px-4 focus:py-2 focus:text-[#163E48] focus:font-bold focus:shadow-md"
+            >
+              Skip to main content
+            </a>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
               <AppRouter />
             </WouterRouter>

@@ -33,7 +33,12 @@ if (!process.env.DATABASE_URL) {
   ({ pool, db } = createMockDb());
 } else {
   try {
-    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+    });
     db = drizzle(pool, { schema });
   } catch {
     ({ pool, db } = createMockDb());

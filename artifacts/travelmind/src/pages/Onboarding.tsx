@@ -635,7 +635,7 @@ export default function Onboarding() {
       </header>
 
       {/* Main Wizard */}
-      <main id="trip-wizard" className="plan-main">
+      <main id="main-content" className="plan-main">
         {/* Hero */}
         <section className="plan-hero">
           <div className="plan-eye">Your trip, thought through</div>

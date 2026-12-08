@@ -4,13 +4,13 @@ utils/cache.py
 Two-layer cache — no Redis required:
   Layer 1: In-memory dict (exchange rates, forecasts)
            Zero latency, lost on restart — fine for short TTLs
-  Layer 2: SQLite file (cuisine, culture, disruptions)
-           1-2ms latency, survives restarts — good for long TTLs
+  Layer 2: Postgres/Supabase (when DATABASE_URL is configured) or SQLite fallback
+           Survives restarts — good for long TTLs
 
-Drop-in replacement for the Redis version.
-All function signatures stay identical so no agent changes needed.
+All public function signatures stay identical so no agent changes are needed.
 """
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -22,23 +22,23 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy import text
+
+from db.database import get_pg_engine, is_postgres_enabled
+
 logger = logging.getLogger("travelmind.cache")
 
 # ─────────────────────────────────────────────
 # CONFIG
 # ─────────────────────────────────────────────
 
-# SQLite file lives next to this file
 DB_PATH = Path(__file__).parent.parent / "travelmind_cache.db"
 
-# In-memory dict — shared across all requests
-# Structure: { key: { "value": dict, "expires_at": float } }
 _memory_cache: dict = {}
 _memory_lock = threading.Lock()
 _schema_initialized = False
 _schema_lock = threading.Lock()
 
-# TTL constants — identical to Redis version
 TTL = {
     "weather":       10800,    # 3 hours
     "historical":    2592000,  # 30 days
@@ -52,14 +52,12 @@ TTL = {
     "restaurants":   21600,    # 6 hours
 }
 
-# Agents that use in-memory only (short TTL, high frequency)
 _MEMORY_ONLY_PREFIXES = {
     "exchange_rate",
     "weather",
     "driving",
 }
 
-# Agents that use SQLite (longer TTL, worth persisting)
 _SQLITE_PREFIXES = {
     "cuisine",
     "culture",
@@ -72,14 +70,10 @@ _SQLITE_PREFIXES = {
 
 
 # ─────────────────────────────────────────────
-# SQLite SETUP
+# SQLite SETUP (local fallback when DATABASE_URL unset)
 # ─────────────────────────────────────────────
 
 def _get_conn() -> sqlite3.Connection:
-    """
-    Returns a SQLite connection (caller must close via contextlib.closing).
-    Initializes the cache schema once per process.
-    """
     global _schema_initialized
     conn = sqlite3.connect(str(DB_PATH), timeout=5)
     conn.row_factory = sqlite3.Row
@@ -97,49 +91,18 @@ def _get_conn() -> sqlite3.Connection:
                         prefix      TEXT NOT NULL
                     )
                 """)
-                conn.execute("""
-                    CREATE INDEX IF NOT EXISTS
-                    idx_cache_prefix ON cache(prefix)
-                """)
-                conn.execute("""
-                    CREATE INDEX IF NOT EXISTS
-                    idx_cache_expires ON cache(expires_at)
-                """)
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_prefix ON cache(prefix)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_expires ON cache(expires_at)")
                 conn.commit()
                 _schema_initialized = True
     return conn
 
 
-def _cleanup_expired_sqlite():
-    """
-    Removes expired rows from SQLite.
-    Called lazily on cache miss.
-    """
-    try:
-        with closing(_get_conn()) as conn:
-            conn.execute(
-                "DELETE FROM cache WHERE expires_at < ?",
-                (time.time(),),
-            )
-            conn.commit()
-    except Exception as e:
-        logger.warning("SQLite cleanup error: %s", e)
-
-
 # ─────────────────────────────────────────────
-# KEY BUILDER — identical to Redis version
+# KEY BUILDER
 # ─────────────────────────────────────────────
 
 def build_cache_key(prefix: str, **kwargs) -> str:
-    """
-    Builds a consistent cache key from prefix
-    and keyword arguments.
-
-    Example:
-      build_cache_key("weather", city="Shillong",
-                      date="2026-04-25")
-      → "weather:city=shillong:date=2026-04-25"
-    """
     parts = [prefix]
     for k, v in sorted(kwargs.items()):
         if v is not None:
@@ -148,7 +111,6 @@ def build_cache_key(prefix: str, **kwargs) -> str:
 
     key = ":".join(parts)
 
-    # Hash if too long
     if len(key) > 200:
         hashed = hashlib.sha256(key.encode()).hexdigest()[:32]
         key = f"{prefix}:hash:{hashed}"
@@ -157,7 +119,6 @@ def build_cache_key(prefix: str, **kwargs) -> str:
 
 
 def _get_prefix(key: str) -> str:
-    """Extracts prefix from cache key."""
     return key.split(":")[0]
 
 
@@ -201,47 +162,71 @@ def _memory_clear_prefix(prefix: str) -> int:
 
 
 # ─────────────────────────────────────────────
-# LAYER 2 — SQLITE CACHE
+# LAYER 2 — POSTGRES / SUPABASE + SQLITE FALLBACK
 # ─────────────────────────────────────────────
 
-def _sqlite_get(key: str) -> dict | None:
+def _l2_get(key: str) -> dict | None:
+    if is_postgres_enabled():
+        try:
+            engine = get_pg_engine()
+            with engine.begin() as conn:
+                row = conn.execute(
+                    text("SELECT value, expires_at FROM public.agent_cache WHERE key = :key"),
+                    {"key": key},
+                ).mappings().first()
+                if row is None:
+                    return None
+                if time.time() > row["expires_at"]:
+                    conn.execute(text("DELETE FROM public.agent_cache WHERE key = :key"), {"key": key})
+                    return None
+                val = row["value"]
+                return json.loads(val) if isinstance(val, str) else val
+        except Exception as e:
+            logger.warning("Postgres cache GET error: %s", e)
+            return None
+
     try:
         with closing(_get_conn()) as conn:
             row = conn.execute(
-                """
-                SELECT value, expires_at
-                FROM cache
-                WHERE key = ?
-                """,
+                "SELECT value, expires_at FROM cache WHERE key = ?",
                 (key,),
             ).fetchone()
-
             if row is None:
                 return None
-
             if time.time() > row["expires_at"]:
-                conn.execute(
-                    "DELETE FROM cache WHERE key = ?",
-                    (key,),
-                )
+                conn.execute("DELETE FROM cache WHERE key = ?", (key,))
                 conn.commit()
                 return None
-
             return json.loads(row["value"])
-
     except Exception as e:
         logger.warning("SQLite GET error: %s", e)
         return None
 
 
-def _sqlite_set(
-    key: str,
-    value: dict,
-    ttl: int,
-    prefix: str,
-):
+def _l2_set(key: str, value: dict, ttl: int, prefix: str):
+    payload = json.dumps(value, default=str)
+    expires_at = time.time() + ttl
+
+    if is_postgres_enabled():
+        try:
+            engine = get_pg_engine()
+            with engine.begin() as conn:
+                conn.execute(
+                    text("""
+                        INSERT INTO public.agent_cache (key, value, expires_at, prefix)
+                        VALUES (:key, CAST(:value AS jsonb), :expires_at, :prefix)
+                        ON CONFLICT (key) DO UPDATE SET
+                            value = EXCLUDED.value,
+                            expires_at = EXCLUDED.expires_at,
+                            prefix = EXCLUDED.prefix
+                    """),
+                    {"key": key, "value": payload, "expires_at": expires_at, "prefix": prefix},
+                )
+        except Exception as e:
+            logger.warning("Postgres cache SET error: %s", e)
+        return
+
     try:
-        payload = json.dumps(value, default=str)
         with closing(_get_conn()) as conn:
             conn.execute(
                 """
@@ -249,40 +234,49 @@ def _sqlite_set(
                   (key, value, expires_at, created_at, prefix)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                (
-                    key,
-                    payload,
-                    time.time() + ttl,
-                    datetime.now().isoformat(),
-                    prefix,
-                ),
+                (key, payload, expires_at, datetime.now().isoformat(), prefix),
             )
             conn.commit()
     except Exception as e:
         logger.warning("SQLite SET error: %s", e)
 
 
-def _sqlite_delete(key: str):
+def _l2_delete(key: str):
+    if is_postgres_enabled():
+        try:
+            engine = get_pg_engine()
+            with engine.begin() as conn:
+                conn.execute(text("DELETE FROM public.agent_cache WHERE key = :key"), {"key": key})
+        except Exception as e:
+            logger.warning("Postgres cache DEL error: %s", e)
+        return
+
     try:
         with closing(_get_conn()) as conn:
-            conn.execute(
-                "DELETE FROM cache WHERE key = ?",
-                (key,),
-            )
+            conn.execute("DELETE FROM cache WHERE key = ?", (key,))
             conn.commit()
     except Exception as e:
         logger.warning("SQLite DEL error: %s", e)
 
 
-def _sqlite_clear_prefix(prefix: str) -> int:
+def _l2_clear_prefix(prefix: str) -> int:
+    if is_postgres_enabled():
+        try:
+            engine = get_pg_engine()
+            with engine.begin() as conn:
+                res = conn.execute(
+                    text("DELETE FROM public.agent_cache WHERE prefix = :prefix OR key LIKE :like_prefix"),
+                    {"prefix": prefix, "like_prefix": f"{prefix}:%"},
+                )
+                return res.rowcount or 0
+        except Exception as e:
+            logger.warning("Postgres cache CLEAR error: %s", e)
+            return 0
+
     try:
         with closing(_get_conn()) as conn:
             result = conn.execute(
-                """
-                DELETE FROM cache
-                WHERE prefix = ?
-                   OR key LIKE ?
-                """,
+                "DELETE FROM cache WHERE prefix = ? OR key LIKE ?",
                 (prefix, f"{prefix}:%"),
             )
             conn.commit()
@@ -293,27 +287,21 @@ def _sqlite_clear_prefix(prefix: str) -> int:
 
 
 # ─────────────────────────────────────────────
-# PUBLIC API — identical signatures to Redis version
+# PUBLIC API
 # ─────────────────────────────────────────────
 
 async def get_cache(key: str) -> dict | None:
-    """
-    Checks in-memory first then SQLite.
-    Returns None if not found or expired.
-    """
     prefix = _get_prefix(key)
 
-    # Layer 1: memory
     value = _memory_get(key)
     if value is not None:
         logger.debug("MEM HIT -> %s", key)
         return value
 
-    # Layer 2: SQLite (only for SQLite prefixes)
     if prefix in _SQLITE_PREFIXES:
-        value = _sqlite_get(key)
+        value = await asyncio.to_thread(_l2_get, key)
         if value is not None:
-            logger.debug("SQL HIT -> %s", key)
+            logger.debug("L2 HIT -> %s", key)
             ttl = TTL.get(prefix, 3600)
             _memory_set(key, value, min(ttl, 3600))
             return value
@@ -322,21 +310,13 @@ async def get_cache(key: str) -> dict | None:
     return None
 
 
-async def set_cache(
-    key: str,
-    value: dict,
-    ttl: int,
-) -> bool:
-    """
-    Stores in memory always.
-    Also stores in SQLite for long-TTL prefixes.
-    """
+async def set_cache(key: str, value: dict, ttl: int) -> bool:
     try:
         prefix = _get_prefix(key)
         _memory_set(key, value, ttl)
 
         if prefix in _SQLITE_PREFIXES:
-            _sqlite_set(key, value, ttl, prefix)
+            await asyncio.to_thread(_l2_set, key, value, ttl, prefix)
 
         expires_h = ttl // 3600
         expires_m = (ttl % 3600) // 60
@@ -349,10 +329,9 @@ async def set_cache(
 
 
 async def delete_cache(key: str) -> bool:
-    """Deletes from both memory and SQLite."""
     try:
         _memory_delete(key)
-        _sqlite_delete(key)
+        await asyncio.to_thread(_l2_delete, key)
         logger.debug("DEL -> %s", key)
         return True
     except Exception as e:
@@ -361,14 +340,10 @@ async def delete_cache(key: str) -> bool:
 
 
 async def clear_prefix(prefix: str) -> int:
-    """
-    Clears all cache entries for a prefix
-    from both memory and SQLite.
-    """
     try:
         mem_count = _memory_clear_prefix(prefix)
-        sql_count = _sqlite_clear_prefix(prefix)
-        total = mem_count + sql_count
+        l2_count = await asyncio.to_thread(_l2_clear_prefix, prefix)
+        total = mem_count + l2_count
         logger.info("CLEAR -> %s:* (%s entries removed)", prefix, total)
         return total
     except Exception as e:
@@ -376,20 +351,7 @@ async def clear_prefix(prefix: str) -> int:
         return 0
 
 
-async def cache_or_fetch(
-    key: str,
-    ttl: int,
-    fetch_func,
-    *args,
-    **kwargs,
-) -> dict:
-    """
-    Checks cache first. If hit returns cached data.
-    If miss calls fetch_func, stores result, returns it.
-
-    Identical interface to Redis version.
-    All agents call this without any changes.
-    """
+async def cache_or_fetch(key: str, ttl: int, fetch_func, *args, **kwargs) -> dict:
     cached = await get_cache(key)
     if cached is not None:
         cached["_from_cache"] = True
@@ -408,46 +370,64 @@ async def cache_or_fetch(
 
 
 async def get_cache_stats() -> dict:
-    """
-    Returns stats about current cache usage.
-    Used by GET /cache/stats endpoint.
-    """
     try:
         now = time.time()
         with _memory_lock:
             mem_total = len(_memory_cache)
-            mem_expired = sum(
-                1 for v in _memory_cache.values()
-                if now > v["expires_at"]
-            )
+            mem_expired = sum(1 for v in _memory_cache.values() if now > v["expires_at"])
             mem_active = mem_total - mem_expired
             mem_by_prefix: dict = {}
             for k in _memory_cache:
                 p = _get_prefix(k)
                 mem_by_prefix[p] = mem_by_prefix.get(p, 0) + 1
 
+        if is_postgres_enabled():
+            def _pg_stats():
+                engine = get_pg_engine()
+                with engine.connect() as conn:
+                    total = conn.execute(text("SELECT COUNT(*) FROM public.agent_cache")).scalar() or 0
+                    expired = conn.execute(
+                        text("SELECT COUNT(*) FROM public.agent_cache WHERE expires_at < :now"),
+                        {"now": now},
+                    ).scalar() or 0
+                    rows = conn.execute(
+                        text("SELECT prefix, COUNT(*) AS cnt FROM public.agent_cache GROUP BY prefix")
+                    ).mappings().all()
+                    return total, expired, {r["prefix"]: r["cnt"] for r in rows}
+
+            sql_total, sql_expired, sql_by_prefix = await asyncio.to_thread(_pg_stats)
+            return {
+                "backend": "postgres+memory",
+                "redis_required": False,
+                "memory_cache": {
+                    "total_keys": mem_total,
+                    "active_keys": mem_active,
+                    "expired_keys": mem_expired,
+                    "by_prefix": mem_by_prefix,
+                },
+                "postgres_cache": {
+                    "total_keys": sql_total,
+                    "expired_keys": sql_expired,
+                    "active_keys": sql_total - sql_expired,
+                    "by_prefix": sql_by_prefix,
+                },
+                "ttl_config": TTL,
+                "memory_only_agents": list(_MEMORY_ONLY_PREFIXES),
+                "persistent_agents": list(_SQLITE_PREFIXES),
+            }
+
         sql_total = 0
         sql_expired = 0
         sql_by_prefix: dict = {}
-
         try:
             with closing(_get_conn()) as conn:
-                sql_total = conn.execute(
-                    "SELECT COUNT(*) FROM cache"
-                ).fetchone()[0]
-
+                sql_total = conn.execute("SELECT COUNT(*) FROM cache").fetchone()[0]
                 sql_expired = conn.execute(
-                    "SELECT COUNT(*) FROM cache WHERE expires_at < ?",
-                    (now,),
+                    "SELECT COUNT(*) FROM cache WHERE expires_at < ?", (now,)
                 ).fetchone()[0]
-
-                rows = conn.execute(
-                    "SELECT prefix, COUNT(*) as cnt FROM cache GROUP BY prefix"
-                ).fetchall()
+                rows = conn.execute("SELECT prefix, COUNT(*) as cnt FROM cache GROUP BY prefix").fetchall()
                 sql_by_prefix = {r["prefix"]: r["cnt"] for r in rows}
-
                 db_size_bytes = os.path.getsize(DB_PATH) if DB_PATH.exists() else 0
-
         except Exception:
             db_size_bytes = 0
 

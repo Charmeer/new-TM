@@ -35,6 +35,7 @@ export default function Landing() {
         }}
       />
 
+      <main id="main-content">
       {/* SCRAPBOOK HERO WITH INWARD STICKER INTRO */}
       <ScrapbookHeroTransition
         id="home"
@@ -176,6 +177,7 @@ export default function Landing() {
           }
         }}
       />
+      </main>
     </div>
   );
 }

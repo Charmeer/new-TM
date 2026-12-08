@@ -291,6 +291,13 @@ const distPath =
 
 app.use(express.static(distPath));
 
+app.get(
+  /^\/(?:assets|stickers|fonts|editorial)\/|.*\.(?:png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map|json)$/i,
+  (_req, res) => {
+    res.status(404).end();
+  },
+);
+
 app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(distPath, "index.html"));
 });
