@@ -35,11 +35,14 @@ if (!connectionString) {
   ({ pool, db } = createMockDb());
 } else {
   try {
+    const isSupabase = /supabase\.(co|com)/i.test(connectionString);
+    const hasSslMode = /[?&]sslmode=/i.test(connectionString);
     pool = new Pool({
       connectionString,
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
+      ...(isSupabase && !hasSslMode ? { ssl: { rejectUnauthorized: false } } : {}),
     });
     db = drizzle(pool, { schema });
   } catch {
