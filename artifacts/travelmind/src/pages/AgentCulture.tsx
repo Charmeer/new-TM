@@ -1,6 +1,6 @@
 import { AgentPage } from "@/components/AgentPage";
 import { fetchCulture } from "@/services/api";
-import { Globe, BookOpen, Shirt, MessageSquare, Calendar, ShieldCheck } from "lucide-react";
+import { Globe, BookOpen, Shirt, MessageSquare, Calendar, ShieldCheck, Landmark, Compass } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -29,6 +29,8 @@ function CultureDisplay({ data }: { data: any }) {
   const dress = d.dress_code_guide ?? {};
   const langGuide = d.language_guide ?? {};
   const festivals = d.festivals_and_events ?? {};
+  const sacredSites = d.religious_and_sacred_sites ?? {};
+  const travelerTips = d.traveler_type_specific_tips ?? {};
   const laws = d.local_laws_travelers_must_know ?? [];
   const sensitivity = d.cultural_sensitivity_score ?? {};
 
@@ -196,6 +198,66 @@ function CultureDisplay({ data }: { data: any }) {
             {festivals.crowd_impact_warning && (
               <p className="font-note text-xs text-[#1F4F5B] font-bold pt-1">{festivals.crowd_impact_warning}</p>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {Object.keys(sacredSites).length > 0 &&
+        (sacredSites.major_sites_nearby?.length > 0 ||
+          sacredSites.behavior_rules?.length > 0 ||
+          sacredSites.photography_rules) && (
+          <Card className="paper-card-soft rounded-2xl">
+            <CardHeader className="pb-2 flex-row items-center gap-2">
+              <Landmark className="w-4 h-4 text-[#4C9DB0]" />
+              <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">
+                Religious &amp; Sacred Sites
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-[#2A5C69]">
+              {sacredSites.major_sites_nearby?.length > 0 && (
+                <div>
+                  <p className="font-note text-[#2A5C69] text-xs mb-1.5">Major Sites Nearby</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {sacredSites.major_sites_nearby.map((site: any, i: number) => (
+                      <Badge key={i} variant="secondary" className="text-xs bg-[#FFF3CC] text-[#163E48]">
+                        {typeof site === "string" ? site : site.name ?? site.site ?? JSON.stringify(site)}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {sacredSites.behavior_rules?.length > 0 && (
+                <div>
+                  <p className="font-note text-[#2A5C69] text-xs mb-1">Behavior Rules</p>
+                  <ul className="space-y-1.5">
+                    {sacredSites.behavior_rules.map((rule: string, i: number) => (
+                      <li key={i} className="flex items-start gap-2 text-[#163E48]">
+                        <span className="text-[#4C9DB0] font-bold mt-0.5 shrink-0">•</span>
+                        <span>{rule}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {sacredSites.photography_rules && (
+                <p>
+                  <span className="font-semibold text-[#163E48]">Photography:</span> {sacredSites.photography_rules}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+      {(typeof travelerTips === "string" ? travelerTips : travelerTips.advice) && (
+        <Card className="paper-card-soft rounded-2xl">
+          <CardHeader className="pb-2 flex-row items-center gap-2">
+            <Compass className="w-4 h-4 text-[#4C9DB0]" />
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">
+              Traveler-Type Tips
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-[#2A5C69] leading-relaxed">
+            <p>{typeof travelerTips === "string" ? travelerTips : travelerTips.advice}</p>
           </CardContent>
         </Card>
       )}
