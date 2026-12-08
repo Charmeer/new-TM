@@ -1,4 +1,5 @@
-const API = "/api";
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const API = `${API_ORIGIN}/api`;
 const BACKEND_WARMUP_INTERVAL_MS = 10 * 60 * 1000;
 const BACKEND_WARMUP_TIMEOUT_MS = 8000;
 

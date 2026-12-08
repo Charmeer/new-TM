@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npx -y pnpm@11 install --frozen-lockfile --filter @workspace/travelmind --filter @workspace/api-client-react --filter @workspace/api-zod",
+  "buildCommand": "npm run typecheck:libs && npm run build --workspace=artifacts/travelmind",
+  "outputDirectory": "artifacts/travelmind/dist/public",
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/((?!api/|assets/|stickers/|fonts/|editorial/).*)", "destination": "/index.html" }
+  ]
+}

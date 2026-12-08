@@ -11,6 +11,8 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,
@@ -55,6 +57,7 @@ app.use(
       }
       callback(null, false);
     },
+    credentials: true,
   }),
 );
 app.use(express.json({ limit: "100kb" }));
@@ -281,25 +284,27 @@ app.all("/api/health", handleHealthWarmup);
 app.all("/api/session/*splat", proxyToPython);
 app.use("/api", router);
 
-const candidateDistPaths = [
-  path.resolve(process.cwd(), "artifacts", "travelmind", "dist", "public"),
-  path.resolve(__dirname, "..", "..", "travelmind", "dist", "public"),
-  path.resolve(process.cwd(), "..", "travelmind", "dist", "public"),
-];
-const distPath =
-  candidateDistPaths.find((p) => fs.existsSync(p)) ?? candidateDistPaths[0];
+if (process.env.SERVE_STATIC !== "false") {
+  const candidateDistPaths = [
+    path.resolve(process.cwd(), "artifacts", "travelmind", "dist", "public"),
+    path.resolve(__dirname, "..", "..", "travelmind", "dist", "public"),
+    path.resolve(process.cwd(), "..", "travelmind", "dist", "public"),
+  ];
+  const distPath =
+    candidateDistPaths.find((p) => fs.existsSync(p)) ?? candidateDistPaths[0];
 
-app.use(express.static(distPath));
+  app.use(express.static(distPath));
 
-app.get(
-  /^\/(?:assets|stickers|fonts|editorial)\/|.*\.(?:png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map|json)$/i,
-  (_req, res) => {
-    res.status(404).end();
-  },
-);
+  app.get(
+    /^\/(?:assets|stickers|fonts|editorial)\/|.*\.(?:png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map|json)$/i,
+    (_req, res) => {
+      res.status(404).end();
+    },
+  );
 
-app.get("/{*splat}", (_req, res) => {
-  res.sendFile(path.join(distPath, "index.html"));
-});
+  app.get("/{*splat}", (_req, res) => {
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+}
 
 export default app;

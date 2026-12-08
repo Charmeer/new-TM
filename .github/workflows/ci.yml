@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile --filter @workspace/travelmind --filter @workspace/api-server --filter @workspace/api-client-react --filter @workspace/api-zod --filter @workspace/db
+
+      - name: Typecheck & build
+        run: npm run build
+
+      - name: Check Python syntax
+        run: python -m py_compile backend/main.py backend/db/database.py backend/db/trip_store.py backend/utils/cache.py backend/agents/budget_agent.py
+
+      - name: Security audit (critical)
+        run: pnpm audit --audit-level=critical

@@ -5,7 +5,8 @@ export interface AuthUser {
   created_at: string;
 }
 
-const AUTH_API = "/api/auth";
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const AUTH_API = `${API_ORIGIN}/api/auth`;
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
   const res = await fetch(`${AUTH_API}/me`, {
