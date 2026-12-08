@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile --filter @workspace/travelmind --filter @workspace/api-client-react --filter @workspace/api-zod",
-  "buildCommand": "npm run typecheck:libs && npm run build --workspace=artifacts/travelmind",
+  "buildCommand": "pnpm --filter @workspace/travelmind typecheck && pnpm --filter @workspace/travelmind build",
   "outputDirectory": "artifacts/travelmind/dist/public",
   "headers": [
     {
