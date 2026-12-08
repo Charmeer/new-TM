@@ -15,6 +15,7 @@ from tools.budget_tool import (
 from tools.weather_tool import fetch_exchange_rate
 from utils.cache import TTL, build_cache_key, get_cache, set_cache
 from utils.gemini_client import get_genai_client
+from utils.llm import SUPPORTED_GEMMA_MODELS
 
 load_dotenv()
 
@@ -299,7 +300,7 @@ async def get_budget_interest_questions(
 
     try:
         response = get_genai_client().models.generate_content(
-            model="models/gemini-2.5-flash",
+            model=SUPPORTED_GEMMA_MODELS[0],
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.3,
@@ -508,7 +509,7 @@ async def run_budget_agent(
     for attempt in range(3):
         try:
             response = get_genai_client().models.generate_content(
-                model="models/gemini-2.5-flash",
+                model=SUPPORTED_GEMMA_MODELS[0],
                 contents=(
                     f"Create a personalized travel budget plan "
                     f"for {city}, {country} based on the user's "

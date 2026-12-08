@@ -315,14 +315,26 @@ async def run_weather_agent(
 
     if parsed is None:
         print(f"[WeatherAgent] All models failed — structured fallback. Error: {last_error}")
+        temp_c = nested_value(realtime, "temperature_c", "current", None)
+        feels_c = nested_value(realtime, "temperature_c", "feels_like", None)
+        cond_desc = scalar_value(realtime, "condition", None) or scalar_value(realtime, "description", "Unavailable")
         return {
-            "error":        "Weather analysis failed — raw data available",
+            "error":        "Weather synthesis unavailable — live measurements shown",
             "error_detail": last_error,
-            "summary":      f"Weather data collected for {city} but synthesis failed.",
+            "summary": (
+                f"Live weather for {city}, {country}: {cond_desc}"
+                + (f", {temp_c}°C (feels like {feels_c}°C)." if temp_c is not None else ".")
+            ),
             "current_season": "unknown",
-            "calamity_prediction_alert": {"status": "UNKNOWN", "predicted_events": [], "probability_score": "0%"},
-            "hazard_risk_assessment":    {"overall_risk_level": "unknown", "primary_hazards": []},
-            "packing_tips":              [],
+            "temperature": f"{temp_c}°C" if temp_c is not None else "Unavailable",
+            "conditions": str(cond_desc),
+            "calamity_prediction_alert": {"status": "ADVISORY", "predicted_events": [], "probability_score": "0%"},
+            "hazard_risk_assessment":    {"overall_risk_level": "moderate", "primary_hazards": []},
+            "travel_health_index": {
+                "mosquito_activity": str(mosq_risk.get("risk_level", "unknown")) if isinstance(mosq_risk, dict) else "unknown",
+                "overall_health_recommendation": "Check local forecast and stay hydrated.",
+            },
+            "packing_tips":              ["Check local forecast before departure", "Pack weather-appropriate layers"],
             "should_reconsider_travel":  False,
             "reconsider_reason":         None,
             "_raw_data_available":       True,
