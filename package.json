@@ -2,6 +2,7 @@
   "name": "workspace",
   "version": "0.0.0",
   "license": "MIT",
+  "packageManager": "pnpm@11.5.3",
   "scripts": {
     "dev": "npm run build --workspace=artifacts/travelmind && npm run dev --workspace=artifacts/api-server",
     "build": "npm run typecheck && npm run build --workspace=artifacts/travelmind && npm run build --workspace=artifacts/api-server",

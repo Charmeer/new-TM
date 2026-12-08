@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npx -y pnpm@11 install --frozen-lockfile --filter @workspace/travelmind --filter @workspace/api-client-react --filter @workspace/api-zod",
+  "installCommand": "pnpm install --frozen-lockfile --filter @workspace/travelmind --filter @workspace/api-client-react --filter @workspace/api-zod",
   "buildCommand": "npm run typecheck:libs && npm run build --workspace=artifacts/travelmind",
   "outputDirectory": "artifacts/travelmind/dist/public",
   "headers": [
@@ -21,6 +21,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/:path*", "destination": "https://travelmind-api-production.up.railway.app/api/:path*" },
     { "source": "/((?!api/|assets/|stickers/|fonts/|editorial/).*)", "destination": "/index.html" }
   ]
 }
