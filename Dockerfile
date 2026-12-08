@@ -15,9 +15,9 @@ COPY artifacts/api-server/ ./artifacts/api-server/
 RUN corepack enable && \
     corepack prepare pnpm@11.5.3 --activate && \
     pnpm install --frozen-lockfile --filter @workspace/api-server --filter @workspace/api-zod --filter @workspace/db && \
-    npm run typecheck:libs && \
-    npm run typecheck --workspace=artifacts/api-server && \
-    npm run build --workspace=artifacts/api-server
+    pnpm exec tsc --build lib/db lib/api-zod && \
+    pnpm --filter @workspace/api-server typecheck && \
+    pnpm --filter @workspace/api-server build
 
 # ── Stage 2: Unified Python FastAPI + Node Express runtime ──────────────────
 FROM python:3.12-slim AS runtime
