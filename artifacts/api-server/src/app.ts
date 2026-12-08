@@ -1,6 +1,7 @@
-import express, { type Express, type Request, type Response } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
+import http from "http";
 import https from "https";
 import type { OutgoingHttpHeaders } from "http";
 import fs from "fs";
@@ -23,11 +24,51 @@ app.use(
     },
   }),
 );
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const ALLOWED_ORIGINS = new Set(
+  (
+    process.env.CORS_ALLOWED_ORIGINS ??
+    "http://localhost:3000,http://localhost:5173,https://node-js-api-server.onrender.com"
+  )
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
+);
 
-const PYTHON_BACKEND_HOST = "python-fastapi-backend-ez3s.onrender.com";
+app.disable("x-powered-by");
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("X-DNS-Prefetch-Control", "off");
+  if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || ALLOWED_ORIGINS.has(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
+  }),
+);
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+
+const PYTHON_BACKEND_URL = new URL(
+  process.env.PYTHON_BACKEND_URL || "https://python-fastapi-backend-ez3s.onrender.com",
+);
+const pythonTransport = PYTHON_BACKEND_URL.protocol === "http:" ? http : https;
+const pythonPort = PYTHON_BACKEND_URL.port
+  ? Number(PYTHON_BACKEND_URL.port)
+  : PYTHON_BACKEND_URL.protocol === "http:"
+    ? 80
+    : 443;
 const RETRYABLE_UPSTREAM_STATUSES = new Set([502, 503, 504]);
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -48,10 +89,10 @@ function triggerBackendWarmup(): Promise<boolean> {
   if (inFlightWarmup) return inFlightWarmup;
 
   inFlightWarmup = new Promise<boolean>((resolve) => {
-    const req = https.request(
+    const req = pythonTransport.request(
       {
-        hostname: PYTHON_BACKEND_HOST,
-        port: 443,
+        hostname: PYTHON_BACKEND_URL.hostname,
+        port: pythonPort,
         path: "/health",
         method: "GET",
         headers: { Accept: "application/json" },
@@ -113,6 +154,10 @@ function handleHealthWarmup(_req: Request, res: Response) {
 
 function proxyToPython(req: Request, res: Response) {
   const backendPath = req.originalUrl.replace(/^\/api/, "");
+  if (!backendPath.startsWith("/session/") || backendPath.includes("..")) {
+    res.status(400).json({ detail: "Invalid session path." });
+    return;
+  }
   const hasBody =
     req.method !== "GET" &&
     req.method !== "HEAD" &&
@@ -151,14 +196,14 @@ function proxyToPython(req: Request, res: Response) {
     if (clientClosed || res.headersSent) return;
 
     const options: https.RequestOptions = {
-      hostname: PYTHON_BACKEND_HOST,
-      port: 443,
+      hostname: PYTHON_BACKEND_URL.hostname,
+      port: pythonPort,
       path: backendPath,
       method: req.method,
       headers,
     };
 
-    const proxyReq = https.request(options, (proxyRes) => {
+    const proxyReq = pythonTransport.request(options, (proxyRes) => {
       const statusCode = proxyRes.statusCode ?? 500;
 
       if (RETRYABLE_UPSTREAM_STATUSES.has(statusCode)) {

@@ -4,6 +4,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db, pool, usersTable } from "@workspace/db";
+import { logger } from "./logger";
 
 export interface PublicUser {
   id: string;
@@ -22,16 +23,25 @@ interface StoredUser {
 
 const BCRYPT_ROUNDS = 12;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const configuredSecret = process.env.AUTH_SESSION_SECRET;
+if ((!configuredSecret || configuredSecret.length < 16) && process.env.NODE_ENV === "production") {
+  throw new Error("AUTH_SESSION_SECRET must be configured with at least 16 characters in production.");
+}
+if (!configuredSecret || configuredSecret.length < 16) {
+  logger.warn("AUTH_SESSION_SECRET not set or <16 chars; using ephemeral dev session secret.");
+}
 const SESSION_SECRET =
-  process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16
-    ? process.env.AUTH_SESSION_SECRET
+  configuredSecret && configuredSecret.length >= 16
+    ? configuredSecret
     : crypto.randomBytes(32).toString("hex");
 
 // Precomputed valid bcrypt hash used to equalize timing when login email is absent
 const DUMMY_BCRYPT_HASH =
   "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
 
-const DATA_DIR = path.resolve(process.cwd(), "artifacts", "api-server", ".data");
+const DATA_DIR = process.env.AUTH_DATA_DIR
+  ? path.resolve(process.env.AUTH_DATA_DIR)
+  : path.resolve(__dirname, "..", "..", ".data");
 const FALLBACK_USERS_FILE = path.join(DATA_DIR, "users.json");
 
 let pgTableReady: Promise<boolean> | null = null;

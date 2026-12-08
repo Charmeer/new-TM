@@ -1,0 +1,16 @@
+packages:
+  - "artifacts/*"
+  - "lib/*"
+  - "scripts"
+linkWorkspacePackages: true
+autoInstallPeers: false
+excludeLinksFromLockfile: false
+allowBuilds:
+  dtrace-provider: false
+  esbuild: true
+overrides:
+  tar: ">=7.5.19"
+  shell-quote: ">=1.8.4"
+  orval: ">=8.21.0"
+  proxy-addr: ">=2.0.8"
+  cross-spawn: ">=7.1.0"

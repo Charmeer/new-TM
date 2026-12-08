@@ -5,8 +5,11 @@ Decouples session endpoints from direct agent/database calls.
 Provides a clean abstraction for session workflows.
 """
 
+import logging
 import uuid
 from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger("travelmind.orchestrator")
 
 from agents.budget_agent import run_budget_agent
 from agents.culture_agent import run_culture_agent
@@ -118,9 +121,7 @@ class SessionOrchestrator:
         """
         user_id = str(uuid.uuid4())
 
-        print(
-            f"[Session] Starting: {city} | tier={budget_tier} | user={user_id}"
-        )
+        logger.info("Starting session: city=%s tier=%s user=%s", city, budget_tier, user_id)
 
         # Create trip
         trip_id = await TripService.create_new_trip(
@@ -145,7 +146,7 @@ class SessionOrchestrator:
             phrases_needed=phrases_needed,
         )
 
-        print(f"[Session] Trip created: {trip_id}")
+        logger.info("Trip created: trip_id=%s", trip_id)
 
         return {"user_id": user_id, "trip_id": trip_id}
 
@@ -159,7 +160,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run weather agent from stored trip context and persist result."""
-        print(f"[Session] Running weather agent for {context.trip_id}...")
+        logger.info("Running weather agent for trip_id=%s", context.trip_id)
 
         weather = await run_weather_agent(
             city=context.city,
@@ -173,7 +174,7 @@ class SessionOrchestrator:
         )
 
         await WeatherService.save_trip_weather(context.trip_id, weather)
-        print(f"[Session] Weather saved ✓")
+        logger.info("Weather saved for trip_id=%s", context.trip_id)
         context._weather_cache = weather
         return weather
 
@@ -182,7 +183,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run budget agent and persist result."""
-        print(f"[Session] Running budget agent for {context.trip_id}...")
+        logger.info("Running budget agent for trip_id=%s", context.trip_id)
 
         result = await run_budget_agent(
             city=context.city,
@@ -196,7 +197,7 @@ class SessionOrchestrator:
         )
 
         await BudgetService.save_trip_budget(context.trip_id, result)
-        print(f"[Session] Budget saved ✓")
+        logger.info("Budget saved for trip_id=%s", context.trip_id)
         return result
 
     @staticmethod
@@ -204,7 +205,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run disruption agent using trip and weather context."""
-        print(f"[Session] Running disruption agent for {context.trip_id}...")
+        logger.info("Running disruption agent for trip_id=%s", context.trip_id)
 
         weather = await context.get_weather()
 
@@ -222,7 +223,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run driving agent using trip and weather context."""
-        print(f"[Session] Running driving agent for {context.trip_id}...")
+        logger.info("Running driving agent for trip_id=%s", context.trip_id)
 
         weather = await context.get_weather()
 
@@ -244,7 +245,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run cuisine agent using trip, weather, and budget context."""
-        print(f"[Session] Running cuisine agent for {context.trip_id}...")
+        logger.info("Running cuisine agent for trip_id=%s", context.trip_id)
 
         weather = await context.get_weather()
         budget = await context.get_budget()
@@ -255,10 +256,12 @@ class SessionOrchestrator:
         else:
             daily_budget_usd = context.daily_budget_usd
 
-        print(
-            f"[Session] Running cuisine agent for {context.trip_id} | "
-            f"group={context.group_size} | tier={budget_tier} | "
-            f"allergies={len(context.known_allergies)}"
+        logger.info(
+            "Cuisine workflow trip_id=%s group=%s tier=%s allergies=%s",
+            context.trip_id,
+            context.group_size,
+            budget_tier,
+            len(context.known_allergies),
         )
 
         return await run_cuisine_agent(
@@ -281,7 +284,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run culture agent using trip and weather context."""
-        print(f"[Session] Running culture agent for {context.trip_id}...")
+        logger.info("Running culture agent for trip_id=%s", context.trip_id)
 
         weather = await context.get_weather()
 
@@ -304,7 +307,7 @@ class SessionOrchestrator:
         context: AgentContext,
     ) -> Dict[str, Any]:
         """Run language agent using trip context."""
-        print(f"[Session] Running language agent for {context.trip_id}...")
+        logger.info("Running language agent for trip_id=%s", context.trip_id)
 
         return await run_language_agent(
             city=context.city,

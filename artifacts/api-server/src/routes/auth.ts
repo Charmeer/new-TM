@@ -77,26 +77,48 @@ function verifyCsrfOrigin(req: Request, res: Response, next: NextFunction): void
     return;
   }
 
-  // Allow direct same-host server/curl calls without a foreign Origin header
-  if (host) {
-    next();
-    return;
+  const referer = req.headers.referer;
+  if (referer && host) {
+    try {
+      if (new URL(referer).host === host) {
+        next();
+        return;
+      }
+    } catch {
+      // Fall through to rejection
+    }
   }
 
   res.status(403).json({ error: "Origin verification failed." });
 }
 
-function setSessionCookie(res: Response, token: string): void {
+function cookieAttributes(req: Request): string {
+  const isHttps =
+    req.secure ||
+    req.headers["x-forwarded-proto"] === "https" ||
+    process.env.NODE_ENV === "production";
+  const sameSite = process.env.AUTH_COOKIE_SAMESITE || "Lax";
+  const parts = ["Path=/", "HttpOnly", `SameSite=${sameSite}`];
+  if (isHttps) {
+    parts.push("Secure");
+    if (sameSite.toLowerCase() === "none") {
+      parts.push("Partitioned");
+    }
+  }
+  return parts.join("; ");
+}
+
+function setSessionCookie(req: Request, res: Response, token: string): void {
   res.append(
     "Set-Cookie",
-    `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${AUTH_COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=None; Partitioned`,
+    `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; Max-Age=${AUTH_COOKIE_MAX_AGE}; ${cookieAttributes(req)}`,
   );
 }
 
-function clearSessionCookie(res: Response): void {
+function clearSessionCookie(req: Request, res: Response): void {
   res.append(
     "Set-Cookie",
-    `${AUTH_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`,
+    `${AUTH_COOKIE_NAME}=; Max-Age=0; ${cookieAttributes(req)}`,
   );
 }
 
@@ -150,7 +172,7 @@ authRouter.post("/signup", verifyCsrfOrigin, async (req: Request, res: Response)
     });
 
     const token = signSessionToken(user.id);
-    setSessionCookie(res, token);
+    setSessionCookie(req, res, token);
     res.status(201).json({ user });
   } catch (err: any) {
     if (err?.code === "EMAIL_EXISTS" || err?.code === "23505") {
@@ -194,7 +216,7 @@ authRouter.post("/login", verifyCsrfOrigin, async (req: Request, res: Response) 
 
     clearLoginRateLimit(ip, email);
     const token = signSessionToken(existing.id);
-    setSessionCookie(res, token);
+    setSessionCookie(req, res, token);
 
     res.status(200).json({
       user: {
@@ -209,8 +231,8 @@ authRouter.post("/login", verifyCsrfOrigin, async (req: Request, res: Response) 
   }
 });
 
-authRouter.post("/logout", verifyCsrfOrigin, (_req: Request, res: Response) => {
-  clearSessionCookie(res);
+authRouter.post("/logout", verifyCsrfOrigin, (req: Request, res: Response) => {
+  clearSessionCookie(req, res);
   res.status(200).json({ ok: true });
 });
 
@@ -223,13 +245,13 @@ authRouter.get("/me", async (req: Request, res: Response) => {
     }
     const verified = verifySessionToken(token);
     if (!verified) {
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: "Session expired." });
       return;
     }
     const user = await findUserById(verified.userId);
     if (!user) {
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: "Not authenticated." });
       return;
     }

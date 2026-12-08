@@ -1,5 +1,8 @@
+import logging
 import os
 import aiosqlite
+
+logger = logging.getLogger("travelmind.db")
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "travelmind.db")
 
@@ -86,7 +89,7 @@ async def init_db() -> None:
                     f"ALTER TABLE trips ADD COLUMN {col_name} {col_def}"
                 )
                 await db.commit()
-                print(f"[DB] Migrated: added column '{col_name}'")
+                logger.info("Migrated: added column '%s'", col_name)
             except Exception:
                 # Column already exists — safe to ignore
                 pass
