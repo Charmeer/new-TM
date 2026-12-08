@@ -221,11 +221,18 @@ async def run_driving_agent(
         print("[DrivingAgent] No valid forecast days — "
               "returning early")
         return {
+            "destination": f"{city}, {country}",
             "error": "No usable forecast data for driving analysis",
             "overall_driving_risk": "unknown",
+            "trip_driving_summary": (
+                f"Live daily weather forecast data was unavailable for {city}, {country} "
+                f"({travel_start_date} to {travel_end_date}). Elevation is {elevation_m}m ({terrain_type}). "
+                "Please verify local road conditions before departure."
+            ),
             # Exposes raw forecast so caller can debug
             "_raw_forecast": forecast,
             "_elevation_m":  elevation_m,
+            "_terrain_type": terrain_type,
             "_geocode_ok":   True,   # confirms geocode worked
         }
 
@@ -395,14 +402,75 @@ async def run_driving_agent(
             f"[DrivingAgent] All models failed — "
             f"structured fallback. Error: {last_error}"
         )
+        avg_score = round(
+            sum(d["driving_score"]["driving_score"] for d in daily_scores) / len(daily_scores)
+        )
+        fallback_risk = (
+            "extreme" if avg_score < 25 else
+            "high" if avg_score < 45 else
+            "moderate" if avg_score < 70 else
+            "low"
+        )
+        fallback_guide = []
+        for d in daily_scores:
+            sc = d["driving_score"]
+            score_val = sc.get("driving_score", 50)
+            cond = (
+                "dangerous" if score_val < 20 else
+                "poor" if score_val < 40 else
+                "moderate" if score_val < 65 else
+                "good" if score_val < 85 else
+                "excellent"
+            )
+            color = (
+                "red" if score_val < 25 else
+                "orange" if score_val < 50 else
+                "yellow" if score_val < 75 else
+                "green"
+            )
+            hazards = []
+            if sc.get("landslide_risk"):
+                hazards.append("Landslide risk")
+            if sc.get("frost_risk"):
+                hazards.append("Frost/ice risk")
+            if sc.get("fog_risk"):
+                hazards.append("Fog/low visibility")
+            if d["weather"].get("rain_mm", 0) >= 10:
+                hazards.append(f"Heavy rain ({d['weather']['rain_mm']}mm)")
+            if d["weather"].get("wind_kmh", 0) >= 35:
+                hazards.append(f"High wind ({d['weather']['wind_kmh']} km/h)")
+            fallback_guide.append({
+                "date": d["date"],
+                "driving_score": score_val,
+                "condition": cond,
+                "color_code": color,
+                "recommendation": sc.get("summary") or (
+                    f"Score {score_val}/100 ({cond}). Max temp {d['weather']['temp_max']}°C, "
+                    f"rain {d['weather']['rain_mm']}mm, wind {d['weather']['wind_kmh']} km/h."
+                ),
+                "best_departure_time": d["weather"].get("sunrise") or "Morning daylight hours",
+                "max_speed_advisory": "Reduce speed by 20-30% in rain/poor visibility" if hazards else "Follow posted speed limits",
+                "active_hazards": hazards,
+                "route_specific_warnings": [],
+                "emergency_stops": [],
+            })
         return {
-            "error":                  "Driving analysis failed — raw scores available",
-            "error_detail":           last_error,
-            "overall_driving_risk":   "unknown",
+            "destination":            f"{city}, {country}",
+            "overall_driving_risk":   fallback_risk,
+            "trip_driving_summary": (
+                f"Computed road conditions for {city}, {country} ({elevation_m}m, {terrain_type} terrain) "
+                f"across {len(daily_scores)} days. Average driving score: {avg_score}/100 ({fallback_risk} risk). "
+                f"Best day: {best_day['date']}; worst day: {worst_day['date']}."
+            ),
+            "daily_driving_guide":    fallback_guide,
             "daily_scores_available": daily_scores,
             "best_driving_day":       best_day["date"],
             "worst_driving_day":      worst_day["date"],
+            "_elevation_m":           elevation_m,
+            "_terrain_type":          terrain_type,
+            "_weather_context_used":  weather_context is not None,
             "_fallback_used":         True,
+            "_fallback_reason":       last_error,
         }
 
     parsed["_raw_daily_scores"]     = daily_scores

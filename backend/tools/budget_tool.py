@@ -444,3 +444,185 @@ def estimate_hidden_costs(
             2
         )
     }
+
+
+_COUNTRY_MIN_DAILY_USD: dict[str, float] = {
+    "switzerland": 135.0,
+    "iceland": 125.0,
+    "norway": 115.0,
+    "denmark": 95.0,
+    "usa": 95.0,
+    "united states": 95.0,
+    "united states of america": 95.0,
+    "us": 95.0,
+    "uk": 90.0,
+    "united kingdom": 90.0,
+    "singapore": 85.0,
+    "australia": 85.0,
+    "ireland": 85.0,
+    "netherlands": 85.0,
+    "sweden": 85.0,
+    "canada": 80.0,
+    "france": 80.0,
+    "new zealand": 80.0,
+    "uae": 80.0,
+    "united arab emirates": 80.0,
+    "germany": 75.0,
+    "italy": 75.0,
+    "austria": 75.0,
+    "belgium": 75.0,
+    "japan": 70.0,
+    "spain": 70.0,
+    "south korea": 65.0,
+    "portugal": 60.0,
+    "greece": 60.0,
+    "czech republic": 55.0,
+    "czechia": 55.0,
+    "poland": 50.0,
+    "china": 45.0,
+    "turkey": 45.0,
+    "mexico": 45.0,
+    "brazil": 45.0,
+    "malaysia": 35.0,
+    "morocco": 32.0,
+    "thailand": 30.0,
+    "philippines": 30.0,
+    "indonesia": 28.0,
+    "egypt": 28.0,
+    "vietnam": 25.0,
+    "cambodia": 25.0,
+    "sri lanka": 25.0,
+    "india": 20.0,
+    "nepal": 18.0,
+    "bangladesh": 18.0,
+    "pakistan": 18.0,
+}
+
+_CITY_MIN_DAILY_USD: dict[str, float] = {
+    "zurich": 150.0,
+    "geneva": 150.0,
+    "new york": 125.0,
+    "nyc": 125.0,
+    "manhattan": 130.0,
+    "san francisco": 125.0,
+    "los angeles": 110.0,
+    "miami": 110.0,
+    "boston": 115.0,
+    "seattle": 110.0,
+    "chicago": 105.0,
+    "washington": 110.0,
+    "london": 110.0,
+    "paris": 105.0,
+    "dubai": 95.0,
+    "tokyo": 85.0,
+    "sydney": 95.0,
+    "amsterdam": 95.0,
+    "mumbai": 28.0,
+    "delhi": 25.0,
+    "new delhi": 25.0,
+    "bangalore": 25.0,
+    "bengaluru": 25.0,
+    "goa": 28.0,
+}
+
+
+def estimate_minimum_daily_budget_usd(
+    city: str,
+    country: str,
+    traveler_type: str = "solo",
+) -> float:
+    """Return a realistic minimum daily budget in USD for the destination."""
+    city_key = (city or "").strip().lower()
+    country_key = (country or "").strip().lower()
+
+    base_usd = _CITY_MIN_DAILY_USD.get(city_key)
+    if base_usd is None:
+        base_usd = _COUNTRY_MIN_DAILY_USD.get(country_key, 55.0)
+
+    t_type = (traveler_type or "").strip().lower()
+    if "family" in t_type:
+        multiplier = 1.6
+    elif "couple" in t_type:
+        multiplier = 1.4
+    elif "student" in t_type or "backpack" in t_type:
+        multiplier = 0.9
+    elif "elder" in t_type or "senior" in t_type:
+        multiplier = 1.15
+    else:
+        multiplier = 1.0
+
+    return round(base_usd * multiplier, 2)
+
+
+def assess_budget_adequacy(
+    city: str,
+    country: str,
+    traveler_type: str,
+    daily_budget_local: float,
+    daily_budget_usd: float,
+    usd_to_local_rate: float,
+    trip_days: int,
+    symbol: str,
+) -> dict:
+    """Compare user's daily budget against the destination minimum and build adequacy info."""
+    min_usd = estimate_minimum_daily_budget_usd(city, country, traveler_type)
+    min_daily_local = round(min_usd * usd_to_local_rate)
+    min_total_local = round(min_daily_local * max(1, trip_days))
+    shortfall_local = max(0, round(min_daily_local - daily_budget_local))
+
+    if daily_budget_usd < min_usd * 0.95:
+        status = "inadequate"
+        is_adequate = False
+        message = (
+            f"Your daily budget of {symbol}{daily_budget_local:,.0f}/day (~${daily_budget_usd:.0f}/day) "
+            f"is NOT adequate for {city}, {country}. Minimum realistic daily budget is "
+            f"{symbol}{min_daily_local:,.0f}/day (~${min_usd:.0f}/day), a shortfall of "
+            f"{symbol}{shortfall_local:,.0f}/day."
+        )
+    elif daily_budget_usd < min_usd * 1.20:
+        status = "tight"
+        is_adequate = True
+        message = (
+            f"Your daily budget of {symbol}{daily_budget_local:,.0f}/day (~${daily_budget_usd:.0f}/day) "
+            f"meets the bare minimum for {city}, {country} ({symbol}{min_daily_local:,.0f}/day), "
+            f"but leaves very little margin — stick to budget stays and public transit."
+        )
+    elif daily_budget_usd < min_usd * 1.80:
+        status = "adequate"
+        is_adequate = True
+        message = (
+            f"Your daily budget of {symbol}{daily_budget_local:,.0f}/day (~${daily_budget_usd:.0f}/day) "
+            f"is adequate for {city}, {country} (above the {symbol}{min_daily_local:,.0f}/day minimum) "
+            f"and covers comfortable mid-budget travel."
+        )
+    else:
+        status = "comfortable"
+        is_adequate = True
+        message = (
+            f"Your daily budget of {symbol}{daily_budget_local:,.0f}/day (~${daily_budget_usd:.0f}/day) "
+            f"is comfortable for {city}, {country} (well above the {symbol}{min_daily_local:,.0f}/day minimum)."
+        )
+
+    def _split_local(amount: float) -> dict:
+        return {
+            "accommodation_local": f"{symbol}{round(amount * 0.45):,.0f}",
+            "food_local": f"{symbol}{round(amount * 0.25):,.0f}",
+            "transport_local": f"{symbol}{round(amount * 0.15):,.0f}",
+            "activities_local": f"{symbol}{round(amount * 0.10):,.0f}",
+            "misc_local": f"{symbol}{round(amount * 0.05):,.0f}",
+            "total_daily_local": f"{symbol}{round(amount):,.0f}",
+        }
+
+    return {
+        "is_adequate": is_adequate,
+        "adequacy_status": status,
+        "adequacy_message": message,
+        "user_daily_budget_local": f"{symbol}{daily_budget_local:,.0f}",
+        "user_daily_budget_usd": round(daily_budget_usd, 2),
+        "minimum_daily_budget_local": f"{symbol}{min_daily_local:,.0f}",
+        "minimum_daily_budget_usd": min_usd,
+        "minimum_total_budget_local": f"{symbol}{min_total_local:,.0f}",
+        "shortfall_per_day_local": f"{symbol}{shortfall_local:,.0f}" if shortfall_local > 0 else f"{symbol}0",
+        "minimum_daily_breakdown": _split_local(min_daily_local),
+        "adequate_division_local": _split_local(daily_budget_local if is_adequate else min_daily_local),
+    }

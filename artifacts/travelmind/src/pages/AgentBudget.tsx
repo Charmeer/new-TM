@@ -13,13 +13,17 @@ const feasibilityColors: Record<string, string> = {
 function BudgetDisplay({ data }: { data: any }) {
   const d = data?.budget_analysis ?? data ?? {};
   const summary = d.trip_summary ?? {};
+  const adequacy = d.minimum_budget_assessment ?? null;
   const daily = d.daily_breakdown ?? {};
   const total = d.total_trip_estimate ?? {};
-  const activities = d.recommended_activities ?? d.suggested_activities ?? [];
+  const activities = d.recommended_activities ?? d.suggested_activities ?? d._metadata?.suggested_activities ?? [];
   const accommodation = d.accommodation_recommendations ?? [];
-  const moneySaving = d.money_saving_tips ?? d.budget_hacks ?? [];
-  const hiddenCosts = d.hidden_costs ?? [];
-  const currency = d.currency_symbol ?? d.currency ?? "";
+  const moneySaving = d.money_saving_hacks ?? d.money_saving_tips ?? d.budget_hacks ?? [];
+  const hiddenCosts = d.hidden_costs_warning ?? d.hidden_costs ?? [];
+  const paymentTips = d.atm_and_payment_tips ?? d.payment_tips;
+  const freeThings = d.free_things_to_do ?? [];
+  const studentDiscounts = d.student_discounts ?? [];
+  const currency = d.currency_symbol ?? d.currency ?? d._metadata?.currency ?? "";
 
   return (
     <div className="space-y-5">
@@ -28,6 +32,46 @@ function BudgetDisplay({ data }: { data: any }) {
           <span className="font-display font-bold text-lg text-[#163E48] dashboard-subheading">{d.destination}</span>
           {currency && <Badge variant="outline" className="text-xs border-[#1F4F5B]/45 bg-[#FFF8E0]">{currency}</Badge>}
         </div>
+      )}
+
+      {adequacy && (
+        <Card className={`border-[1.5px] rounded-2xl ${adequacy.is_adequate === false ? "border-[#163E48] bg-[#1F4F5B] text-[#FFEBAF]" : "border-[#1F4F5B] bg-[#4C9DB0]/20 text-[#163E48]"}`}>
+          <CardContent className="p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-display font-bold text-base">
+                {adequacy.is_adequate === false
+                  ? "Budget Not Adequate for This Destination"
+                  : `Budget Adequacy: ${String(adequacy.adequacy_status ?? "adequate").replace(/_/g, " ").toUpperCase()}`}
+              </span>
+              <Badge className={adequacy.is_adequate === false ? "bg-[#FFEBAF] text-[#163E48]" : "bg-[#1F4F5B] text-[#FFEBAF]"}>
+                Min {adequacy.minimum_daily_budget_local}/day (~${adequacy.minimum_daily_budget_usd})
+              </Badge>
+            </div>
+            {adequacy.adequacy_message && (
+              <p className={`text-sm leading-relaxed ${adequacy.is_adequate === false ? "text-[#FFF8E0]" : "text-[#163E48]"}`}>
+                {adequacy.adequacy_message}
+              </p>
+            )}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs pt-1">
+              <div className="p-2.5 rounded-xl bg-[#FFF8E0] text-[#163E48] border border-[#1F4F5B]/30">
+                <div className="font-note text-[#2A5C69]">Your Daily</div>
+                <div className="font-bold text-sm tabular-nums">{adequacy.user_daily_budget_local}</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#FFF8E0] text-[#163E48] border border-[#1F4F5B]/30">
+                <div className="font-note text-[#2A5C69]">Destination Min/Day</div>
+                <div className="font-bold text-sm tabular-nums">{adequacy.minimum_daily_budget_local}</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#FFF8E0] text-[#163E48] border border-[#1F4F5B]/30">
+                <div className="font-note text-[#2A5C69]">Min Total Trip</div>
+                <div className="font-bold text-sm tabular-nums">{adequacy.minimum_total_budget_local}</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#FFF8E0] text-[#163E48] border border-[#1F4F5B]/30">
+                <div className="font-note text-[#2A5C69]">Daily Shortfall</div>
+                <div className="font-bold text-sm tabular-nums">{adequacy.shortfall_per_day_local}</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {Object.keys(summary).length > 0 && (
@@ -199,14 +243,52 @@ function BudgetDisplay({ data }: { data: any }) {
         </Card>
       )}
 
-      {d.payment_tips && (
+      {freeThings.length > 0 && (
+        <Card className="paper-card-soft rounded-2xl">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Free Things To Do</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5 text-sm">
+            {freeThings.map((item: any, i: number) => (
+              <div key={i} className="border-b border-[#4C9DB0]/35 pb-2 last:border-0 last:pb-0">
+                <p className="font-semibold text-[#163E48]">{item.activity ?? item.name ?? String(item)}</p>
+                {item.location && <p className="font-note text-xs text-[#2A5C69]">{item.location}{item.best_time ? ` · ${item.best_time}` : ""}</p>}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {studentDiscounts.length > 0 && (
+        <Card className="paper-card-soft rounded-2xl">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Student Discounts</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {studentDiscounts.map((s: any, i: number) => (
+              <div key={i} className="border-b border-[#4C9DB0]/35 pb-2 last:border-0 last:pb-0">
+                <p className="font-semibold text-[#163E48]">{s.place} — <span className="text-[#1F4F5B]">{s.discount}</span></p>
+                {s.how_to_get && <p className="text-xs text-[#2A5C69]">{s.how_to_get}</p>}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {(paymentTips || d.emergency_fund_recommendation_local || d.currency_advice) && (
         <Card className="paper-card-soft rounded-2xl">
           <CardHeader className="pb-2 flex-row items-center gap-2">
             <CreditCard className="w-4 h-4 text-[#4C9DB0]" />
-            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Payment Tips</CardTitle>
+            <CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Payment & Currency Tips</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-[#2A5C69]">{typeof d.payment_tips === "string" ? d.payment_tips : JSON.stringify(d.payment_tips)}</p>
+          <CardContent className="space-y-2 text-sm text-[#2A5C69]">
+            {paymentTips && <p>{typeof paymentTips === "string" ? paymentTips : JSON.stringify(paymentTips)}</p>}
+            {d.emergency_fund_recommendation_local && (
+              <p><span className="font-semibold text-[#163E48]">Emergency fund:</span> {d.emergency_fund_recommendation_local}</p>
+            )}
+            {d.currency_advice && (
+              <p><span className="font-semibold text-[#163E48]">Exchange note:</span> {d.currency_advice}</p>
+            )}
           </CardContent>
         </Card>
       )}

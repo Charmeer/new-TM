@@ -8,6 +8,7 @@ from google.genai import types
 import os
 
 from tools.budget_tool import (
+    assess_budget_adequacy,
     calculate_trip_days,
     classify_budget_tier,
 )
@@ -111,6 +112,9 @@ CRITICAL RULES:
 - For student travelers: highlight free options first
 - For elderly travelers: add accessibility cost notes
 - Flag hidden costs travelers always miss
+- Check minimum_budget_assessment in the input bundle:
+  * If is_adequate is false, clearly state in trip_summary that the user's daily budget is NOT adequate for this destination, set budget_feasibility to "over_budget", and base daily_breakdown on the realistic minimum_daily_budget_local while explaining the shortfall.
+  * If is_adequate is true, divide the user's daily_budget adequately across accommodation, food, transport, activities, and misc so they sum to daily_budget.
 - suggested_activities in _metadata MUST match
   user_interests (specific place names, not generic)
 
@@ -176,29 +180,45 @@ def _build_fallback(
     symbol: str,
     budget_tier: str,
     exchange_rate: str,
-    suggested_activities: list
+    suggested_activities: list,
+    adequacy: Optional[dict] = None,
 ) -> dict:
     total     = daily_budget * trip_days
     emergency = round(daily_budget * 0.1, 0)
+    is_adequate = adequacy.get("is_adequate", True) if adequacy else True
+    feasibility = (
+        "over_budget" if not is_adequate
+        else ("tight" if budget_tier == "budget" else "comfortable")
+    )
+    breakdown = (
+        adequacy["minimum_daily_breakdown"]
+        if adequacy and not is_adequate
+        else (
+            adequacy["adequate_division_local"]
+            if adequacy
+            else {
+                "accommodation_local": f"{symbol}{round(daily_budget*0.40):,.0f}",
+                "food_local":          f"{symbol}{round(daily_budget*0.30):,.0f}",
+                "transport_local":     f"{symbol}{round(daily_budget*0.15):,.0f}",
+                "activities_local":    f"{symbol}{round(daily_budget*0.10):,.0f}",
+                "misc_local":          f"{symbol}{round(daily_budget*0.05):,.0f}",
+                "total_daily_local":   f"{symbol}{daily_budget:,.0f}",
+            }
+        )
+    )
 
     return {
         "destination": city,
+        "currency_symbol": symbol,
+        "minimum_budget_assessment": adequacy,
         "trip_summary": {
             "total_days":         trip_days,
             "total_budget_local": f"{symbol}{total:,.0f}",
             "budget_tier":        budget_tier,
-            "budget_feasibility": "tight"
-                if budget_tier == "budget" else "comfortable",
+            "budget_feasibility": feasibility,
             "daily_budget_local": f"{symbol}{daily_budget:,.0f}",
         },
-        "daily_breakdown": {
-            "accommodation_local": f"{symbol}{round(daily_budget*0.40):,.0f}",
-            "food_local":          f"{symbol}{round(daily_budget*0.30):,.0f}",
-            "transport_local":     f"{symbol}{round(daily_budget*0.15):,.0f}",
-            "activities_local":    f"{symbol}{round(daily_budget*0.10):,.0f}",
-            "misc_local":          f"{symbol}{round(daily_budget*0.05):,.0f}",
-            "total_daily_local":   f"{symbol}{daily_budget:,.0f}",
-        },
+        "daily_breakdown": breakdown,
         "total_trip_estimate": {
             "accommodation_total": f"{symbol}{round(daily_budget*0.40*trip_days):,.0f}",
             "food_total":          f"{symbol}{round(daily_budget*0.30*trip_days):,.0f}",
@@ -420,6 +440,16 @@ async def run_budget_agent(
     trip_days         = calculate_trip_days(travel_start_date, travel_end_date)
     budget_tier       = classify_budget_tier(daily_budget_usd, traveler_type)
     total_budget      = daily_budget * trip_days
+    adequacy          = assess_budget_adequacy(
+        city=city,
+        country=country,
+        traveler_type=traveler_type,
+        daily_budget_local=daily_budget,
+        daily_budget_usd=daily_budget_usd,
+        usd_to_local_rate=rate_display,
+        trip_days=trip_days,
+        symbol=symbol,
+    )
 
     print(
         f"[BudgetAgent] {trip_days} days | "
@@ -440,6 +470,7 @@ async def run_budget_agent(
         "currency_symbol":   symbol,
         "exchange_rate":     exchange_rate_str,
         "budget_tier":       budget_tier,
+        "minimum_budget_assessment": adequacy,
         "weather_summary": (
             weather_context.get("summary", "")
             if weather_context else ""
@@ -503,11 +534,23 @@ async def run_budget_agent(
                 or _interest_to_activities(user_interests, city)
             )
 
+            parsed["currency_symbol"] = symbol
+            parsed["minimum_budget_assessment"] = adequacy
+            trip_summary = parsed.setdefault("trip_summary", {})
+            if not adequacy["is_adequate"]:
+                trip_summary["budget_feasibility"] = "over_budget"
+                if not parsed.get("daily_breakdown"):
+                    parsed["daily_breakdown"] = adequacy["minimum_daily_breakdown"]
+            elif not parsed.get("daily_breakdown"):
+                parsed["daily_breakdown"] = adequacy["adequate_division_local"]
+
             parsed["_metadata"] = {
                 "trip_days":             trip_days,
                 "currency":              currency,
                 "exchange_rate":         exchange_rate_str,
                 "budget_tier":           budget_tier,
+                "is_adequate":           adequacy["is_adequate"],
+                "minimum_daily_budget_usd": adequacy["minimum_daily_budget_usd"],
                 "user_interests":        user_interests or {},
                 "suggested_activities":  suggested_activities,
                 "weather_context_used":  weather_context is not None,
@@ -541,6 +584,7 @@ async def run_budget_agent(
         budget_tier=budget_tier,
         exchange_rate=exchange_rate_str,
         suggested_activities=_interest_to_activities(user_interests, city),
+        adequacy=adequacy,
     )
     await set_cache(cache_key, fallback, 1800)
     return fallback

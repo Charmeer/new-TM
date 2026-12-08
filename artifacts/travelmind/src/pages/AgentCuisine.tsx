@@ -149,12 +149,16 @@ function CuisineDisplay({ data }: { data: any }) {
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {r.cuisine_type && <Badge variant="secondary" className="text-xs capitalize bg-[#FFF3CC] text-[#163E48]">{r.cuisine_type.replace(/;/g, " / ")}</Badge>}
                   {r.best_for && <Badge variant="outline" className="text-xs border-[#1F4F5B]/45">{r.best_for}</Badge>}
+                  {r.budget_fit && <Badge variant="outline" className="text-xs capitalize border-[#1F4F5B]/45 bg-[#FFEBAF]/60">{r.budget_fit.replace(/_/g, " ")}</Badge>}
+                  {r.rating > 0 && <Badge variant="outline" className="text-xs border-[#1F4F5B]/45">★ {r.rating}</Badge>}
+                  {r.price_level && <Badge variant="outline" className="text-xs border-[#1F4F5B]/45">{r.price_level}</Badge>}
                   {r.dietary_options?.map((d: string) => (
                     <span key={d} className={`px-2.5 py-0.5 rounded-full border text-xs font-semibold ${dietColors[d] ?? "bg-[#FFF3CC] text-[#163E48] border-[#4C9DB0]/55"}`}>
                       {d.replace(/_/g, " ")}
                     </span>
                   ))}
                 </div>
+                {r.opening_hours && <p className="font-note text-xs text-[#2A5C69] mt-1">Hours: {r.opening_hours}</p>}
                 {r.must_order?.length > 0 && (
                   <p className="text-xs font-semibold text-[#1F4F5B] mt-1.5">Order: {r.must_order.join(", ")}</p>
                 )}
@@ -332,17 +336,22 @@ function CuisineDisplay({ data }: { data: any }) {
         <Card className="paper-card-soft rounded-2xl bg-[#FFF3CC]">
           <CardHeader className="pb-2"><CardTitle className="font-display text-base font-bold text-[#163E48] dashboard-subheading">Budget Meal Plan</CardTitle></CardHeader>
           <CardContent className="text-sm space-y-2">
-            {budget.breakfast_options?.length > 0 && (
-              <p><span className="font-semibold text-[#163E48]">Breakfast:</span> {budget.breakfast_options.join(" / ")}</p>
+            {(budget.breakfast_options?.length > 0 || budget.cheap_breakfast) && (
+              <p><span className="font-semibold text-[#163E48]">Breakfast:</span> {budget.breakfast_options?.length > 0 ? budget.breakfast_options.join(" / ") : budget.cheap_breakfast}</p>
             )}
-            {budget.lunch_options?.length > 0 && (
-              <p><span className="font-semibold text-[#163E48]">Lunch:</span> {budget.lunch_options.join(" / ")}</p>
+            {(budget.lunch_options?.length > 0 || budget.cheap_lunch) && (
+              <p><span className="font-semibold text-[#163E48]">Lunch:</span> {budget.lunch_options?.length > 0 ? budget.lunch_options.join(" / ") : budget.cheap_lunch}</p>
             )}
-            {budget.dinner_options?.length > 0 && (
-              <p><span className="font-semibold text-[#163E48]">Dinner:</span> {budget.dinner_options.join(" / ")}</p>
+            {(budget.dinner_options?.length > 0 || budget.cheap_dinner) && (
+              <p><span className="font-semibold text-[#163E48]">Dinner:</span> {budget.dinner_options?.length > 0 ? budget.dinner_options.join(" / ") : budget.cheap_dinner}</p>
             )}
-            {budget.daily_food_budget_estimate_local && (
-              <p className="pt-2 border-t border-[#4C9DB0]/55"><span className="text-[#2A5C69]">Daily estimate:</span> <strong>{budget.daily_food_budget_estimate_local}</strong></p>
+            {(budget.daily_food_budget_estimate_local || budget.daily_food_budget_usd_minimum) && (
+              <p className="pt-2 border-t border-[#4C9DB0]/55">
+                <span className="text-[#2A5C69]">Daily estimate:</span>{" "}
+                <strong>
+                  {budget.daily_food_budget_estimate_local ?? `$${budget.daily_food_budget_usd_minimum}–$${budget.daily_food_budget_usd_comfortable ?? budget.daily_food_budget_usd_minimum}`}
+                </strong>
+              </p>
             )}
             {budget.money_saving_tips?.length > 0 && (
               <ul className="pt-1 space-y-1">

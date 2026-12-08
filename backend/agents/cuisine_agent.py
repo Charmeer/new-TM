@@ -234,7 +234,7 @@ async def _get_cuisine_knowledge(
                     system_instruction=CUISINE_KNOWLEDGE_PROMPT,
                     temperature=0.3,
                     max_output_tokens=1600,
-                    timeout_seconds=10_000,
+                    timeout_seconds=120,
 
                 )
                 text   = (response.text or "").strip()
@@ -397,6 +397,26 @@ async def run_cuisine_agent(
     print(f"[CuisineAgent] Merged: {len(merged_restaurants)} restaurants")
 
     # ── Bundle for Gemma ─────────────────────────────────────────────────────
+    compact_weather = None
+    if isinstance(weather_context, dict) and weather_context:
+        daily_days = weather_context.get("daily_breakdown") or []
+        rainy_days = sum(
+            1 for d in daily_days
+            if isinstance(d, dict) and float(d.get("rain_mm", 0) or 0) >= 2.0
+        )
+        temps_max = [float(d["temp_max_c"]) for d in daily_days if isinstance(d, dict) and d.get("temp_max_c") is not None]
+        temps_min = [float(d["temp_min_c"]) for d in daily_days if isinstance(d, dict) and d.get("temp_min_c") is not None]
+        compact_weather = {
+            "summary": weather_context.get("summary") or weather_context.get("trip_weather_summary"),
+            "conditions": weather_context.get("conditions"),
+            "temp_min_c": min(temps_min) if temps_min else None,
+            "temp_max_c": max(temps_max) if temps_max else None,
+            "rainy_days_count": rainy_days,
+            "total_days": len(daily_days),
+            "calamity_status": (weather_context.get("calamity_prediction_alert") or {}).get("status"),
+            "primary_hazards": (weather_context.get("hazard_risk_assessment") or {}).get("primary_hazards", []),
+        }
+
     bundle = {
         "city":                 city,
         "country":              country,
@@ -417,7 +437,7 @@ async def run_cuisine_agent(
         "cuisine_knowledge":    cuisine_knowledge,
         "live_restaurants":     merged_restaurants,
         "food_markets":         markets_data,
-        "weather_context":      weather_context,
+        "weather_context":      compact_weather,
     }
 
     # ── Gemma merge call ─────────────────────────────────────────────────────
@@ -440,7 +460,7 @@ async def run_cuisine_agent(
                     system_instruction=CUISINE_MERGE_PROMPT,
                     temperature=0.3,
                     max_output_tokens=1800,
-                    timeout_seconds=10_000,
+                    timeout_seconds=120,
 
                 )
                 last_raw = (response.text or "").strip()
@@ -482,9 +502,20 @@ async def run_cuisine_agent(
             "food_markets":           markets_data if isinstance(markets_data, list) else [],
             "dietary_accommodation":  cuisine_knowledge.get("dietary_accommodation", {}),
             "weather_dining_impact": {
-                "note": "No weather data available" if not weather_context else "Weather data available but merge failed",
-                "street_food_warning":          "",
-                "indoor_alternatives":          "",
+                "note": (
+                    compact_weather.get("summary")
+                    or (f"Weather conditions: {compact_weather.get('conditions')}" if compact_weather else "No weather data available")
+                ),
+                "street_food_warning": (
+                    f"Rain expected on {compact_weather['rainy_days_count']} day(s) — prefer freshly cooked hot stalls over exposed cold items."
+                    if compact_weather and compact_weather.get("rainy_days_count", 0) > 0
+                    else ""
+                ),
+                "indoor_alternatives": (
+                    "Prioritize covered food halls and indoor sit-down restaurants during rainy or hazardous periods."
+                    if compact_weather and (compact_weather.get("rainy_days_count", 0) > 0 or compact_weather.get("primary_hazards"))
+                    else ""
+                ),
                 "seasonal_dish_recommendation": "",
             },
             "budget_meal_plan":       cuisine_knowledge.get("budget_meal_plan", {}),
@@ -497,6 +528,34 @@ async def run_cuisine_agent(
             "_fallback_used":         True,
             "_fallback_reason":       last_error or "unknown",
         }
+
+    # ── Deterministic weather merge enrichment ───────────────────────────────
+    if compact_weather:
+        w_impact = parsed.get("weather_dining_impact")
+        if not isinstance(w_impact, dict):
+            w_impact = {}
+        note_val = str(w_impact.get("note") or "").strip()
+        if not note_val or "no weather data" in note_val.lower():
+            parts = []
+            if compact_weather.get("summary"):
+                parts.append(str(compact_weather["summary"]))
+            elif compact_weather.get("conditions"):
+                parts.append(f"Forecast: {compact_weather['conditions']}")
+            if compact_weather.get("temp_min_c") is not None and compact_weather.get("temp_max_c") is not None:
+                parts.append(f"Temperatures {compact_weather['temp_min_c']}°C–{compact_weather['temp_max_c']}°C.")
+            if compact_weather.get("rainy_days_count", 0) > 0:
+                parts.append(f"{compact_weather['rainy_days_count']} rainy day(s) expected.")
+            w_impact["note"] = " ".join(parts) if parts else "Weather data merged into dining guidance."
+        if not w_impact.get("street_food_warning") and compact_weather.get("rainy_days_count", 0) > 0:
+            w_impact["street_food_warning"] = (
+                f"Rain expected on {compact_weather['rainy_days_count']} day(s) — choose covered stalls and hot, freshly cooked items."
+            )
+        if not w_impact.get("indoor_alternatives") and (
+            compact_weather.get("rainy_days_count", 0) > 0 or compact_weather.get("primary_hazards")
+        ):
+            w_impact["indoor_alternatives"] = "Keep indoor restaurants or covered food halls as backups during wet weather."
+        w_impact["weather_summary"] = compact_weather
+        parsed["weather_dining_impact"] = w_impact
 
     # ── Metadata ─────────────────────────────────────────────────────────────
     parsed["_metadata"] = {
