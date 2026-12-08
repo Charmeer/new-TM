@@ -47,7 +47,8 @@ const FALLBACK_USERS_FILE = path.join(DATA_DIR, "users.json");
 let pgTableReady: Promise<boolean> | null = null;
 
 async function ensurePostgresUsersTable(): Promise<boolean> {
-  if (!process.env.DATABASE_URL) return false;
+  const rawConn = (process.env.DATABASE_URL || process.env.POSTGRES_URL || "").trim();
+  if (!/^postgres(ql)?:\/\//i.test(rawConn)) return false;
   if (!pgTableReady) {
     pgTableReady = (async () => {
       try {

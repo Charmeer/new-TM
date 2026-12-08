@@ -15,9 +15,12 @@ def _load_env_once() -> None:
     """
 
     backend_dir = Path(__file__).resolve().parent.parent
+    root_env = backend_dir.parent / ".env"
+    if root_env.exists():
+        load_dotenv(root_env)
     env_path = backend_dir / ".env"
     if env_path.exists():
-        load_dotenv(env_path)
+        load_dotenv(env_path, override=True)
 
 
 @lru_cache(maxsize=1)

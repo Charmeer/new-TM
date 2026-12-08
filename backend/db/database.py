@@ -7,7 +7,7 @@ from typing import Optional
 
 import aiosqlite
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 
 logger = logging.getLogger("travelmind.db")
 
@@ -16,14 +16,18 @@ SCHEMA_SQL_PATH = Path(__file__).with_name("supabase_schema.sql")
 
 
 def get_database_url() -> str:
-    """Return normalized SQLAlchemy Postgres URL when DATABASE_URL is configured."""
-    raw = (os.getenv("DATABASE_URL") or "").strip()
-    if not raw:
+    """Return normalized SQLAlchemy Postgres URL when a valid Postgres URI is configured."""
+    raw = (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "").strip()
+    if not raw or not raw.startswith(("postgres://", "postgresql://", "postgresql+psycopg2://")):
         return ""
     if raw.startswith("postgres://"):
         raw = "postgresql+psycopg2://" + raw[len("postgres://"):]
     elif raw.startswith("postgresql://") and "+psycopg2" not in raw.split("://", 1)[0]:
         raw = "postgresql+psycopg2://" + raw[len("postgresql://"):]
+    try:
+        make_url(raw)
+    except Exception:
+        return ""
     return raw
 
 

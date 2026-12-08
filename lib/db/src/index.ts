@@ -28,13 +28,15 @@ function createMockDb(): { pool: pg.Pool; db: NodePgDatabase<typeof schema> } {
 
 let pool: pg.Pool;
 let db: NodePgDatabase<typeof schema>;
+const rawConn = (process.env.DATABASE_URL || process.env.POSTGRES_URL || "").trim();
+const connectionString = /^postgres(ql)?:\/\//i.test(rawConn) ? rawConn : "";
 
-if (!process.env.DATABASE_URL) {
+if (!connectionString) {
   ({ pool, db } = createMockDb());
 } else {
   try {
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString,
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
